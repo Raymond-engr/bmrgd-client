@@ -4,7 +4,7 @@
 //
 // Test accounts, all with the password below:
 //   admin@example.org, author@example.org, reviewer@example.org,
-//   both@example.org (author and reviewer)
+//   reviewer2@example.org, both@example.org (author and reviewer)
 const fs = require("fs");
 const path = require("path");
 
@@ -62,11 +62,14 @@ async function main() {
 
   const User = src("model/user.model").default;
   const seed = (name, email, roles) =>
-    User.create({ name, email, password: PASSWORD, role: roles[0], roles, isActive: true, faculty: "Pharmacy" });
+    User.create({
+      name, email, password: PASSWORD, role: roles[0], roles, isActive: true, faculty: "Pharmacy", invitationStatus: "added",
+    });
   await seed("Test Admin", "admin@example.org", ["admin"]);
   await seed("Test Author", "author@example.org", ["author"]);
   await seed("Test Reviewer", "reviewer@example.org", ["reviewer"]);
   await seed("Test Both", "both@example.org", ["author", "reviewer"]);
+  await seed("Second Reviewer", "reviewer2@example.org", ["reviewer"]);
 
   app.listen(5000, () => console.log("Test API on http://localhost:5000/api/v1"));
 }

@@ -3,11 +3,12 @@
 import { useState, useEffect, Suspense, useCallback } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { NoNamesCheck, ReviewerPicker } from '@/components/admin/ReviewerPicker';
+import { canAssign, needsNoNames, waitingForCopy } from '@/lib/assignment';
 import { manuscriptAdminApi, type Manuscript, type ExistingReviewForReassignment, type EligibleReviewer, getErrorMessage } from '@/services/api';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { articleTypeLabel, REVIEWER_COUNT } from '@/lib/journal';
-import { downloadFile } from '@/lib/download';
-import { Loader2, FileText, Filter, ArrowUpDown, Eye, RefreshCw, MoreVertical, User, Users, Search, CheckCircle, UserPlus, AlertCircle, Building2, ChevronDown, ChevronRight, Download } from 'lucide-react';
+import { Loader2, FileText, Filter, ArrowUpDown, Eye, RefreshCw, MoreVertical, Users, Search, CheckCircle, UserPlus, AlertCircle, Building2, ChevronDown, ChevronRight, Download } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -46,7 +47,7 @@ function usePaginationPersistence() {
     }
 
     // Fallback to localStorage
-    const storedPage = localStorage.getItem('manuscripts_current_page');
+    const storedPage = typeof window === 'undefined' ? null : localStorage.getItem('manuscripts_current_page');
     return storedPage ? parseInt(storedPage, 10) : 1;
   }, [searchParams]);
 
@@ -84,7 +85,7 @@ function usePaginationPersistence() {
     }
 
     // Fallback to localStorage
-    const storedFilters = localStorage.getItem('manuscripts_filters');
+    const storedFilters = typeof window === 'undefined' ? null : localStorage.getItem('manuscripts_filters');
     if (storedFilters) {
       try {
         return JSON.parse(storedFilters);
@@ -136,8 +137,8 @@ function AdminManuscriptsPage() {
   const [currentManuscriptForReviewer, setCurrentManuscriptForReviewer] = useState<Manuscript | null>(null);
   const [assignReviewerMode, setAssignReviewerMode] = useState<'auto' | 'manual' | null>(null);
   const [eligibleReviewers, setEligibleReviewers] = useState<EligibleReviewer[]>([]);
-  const [selectedReviewer, setSelectedReviewer] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedReviewers, setSelectedReviewers] = useState<string[]>([]);
+  const [confirmNoNames, setConfirmNoNames] = useState(false);
   const [assignReviewerLoading, setAssignReviewerLoading] = useState(false);
   const [assignReviewerSuccess, setAssignReviewerSuccess] = useState(false);
 
@@ -147,7 +148,6 @@ function AdminManuscriptsPage() {
   const [reassignReviewerMode, setReassignReviewerMode] = useState<'auto' | 'manual' | null>(null);
   const [eligibleReviewersForReassignment, setEligibleReviewersForReassignment] = useState<EligibleReviewer[]>([]);
   const [selectedReviewerForReassignment, setSelectedReviewerForReassignment] = useState<string | null>(null);
-  const [searchTermForReassignment, setSearchTermForReassignment] = useState('');
   const [reassignReviewerLoading, setReassignReviewerLoading] = useState(false);
   const [reassignReviewerSuccess, setReassignReviewerSuccess] = useState(false);
   const [existingReviewsForReassignment, setExistingReviewsForReassignment] = useState<ExistingReviewForReassignment[]>([]); // To store existing reviews for selection
@@ -392,13 +392,21 @@ const [showSearchResults, setShowSearchResults] = useState(false);
     return false;
   };
 
+  const downloadPrivate = async (url: string, name: string) => {
+    try {
+      await manuscriptAdminApi.downloadPrivate(url, name);
+    } catch {
+      toast.error('Could not download the file.');
+    }
+  };
+
   // Assign Reviewer Functions
   const handleAssignReviewerClick = (manuscript: Manuscript) => {
     setCurrentManuscriptForReviewer(manuscript);
     setAssignReviewerMode(null);
     setEligibleReviewers([]);
-    setSelectedReviewer(null);
-    setSearchTerm('');
+    setSelectedReviewers([]);
+    setConfirmNoNames(false);
     setAssignReviewerSuccess(false);
     setShowAssignReviewerModal(true); // This should open the modal
   };
@@ -425,13 +433,15 @@ const [showSearchResults, setShowSearchResults] = useState(false);
         currentManuscriptForReviewer._id,
         {
           assignmentType: assignReviewerMode === 'manual' ? 'manual' : 'automatic',
-          reviewerId: assignReviewerMode === 'manual' ? selectedReviewer ?? undefined : undefined,
+          reviewerIds: assignReviewerMode === 'manual' ? selectedReviewers : undefined,
+          confirmNoNames: needsNoNames(currentManuscriptForReviewer, assignReviewerMode, selectedReviewers, eligibleReviewers) && confirmNoNames,
         }
       );
 
       if (response.success) {
         setAssignReviewerSuccess(true);
-        toast.success("Reviewer assigned successfully!");
+        // Automatic assignment may leave places empty, and says so
+        toast.success(response.message);
         refreshData();
         // Close modal after a short delay or user action
         setTimeout(() => setShowAssignReviewerModal(false), 1500);
@@ -453,7 +463,7 @@ const [showSearchResults, setShowSearchResults] = useState(false);
     setReassignReviewerMode(null);
     setEligibleReviewersForReassignment([]);
     setSelectedReviewerForReassignment(null);
-    setSearchTermForReassignment('');
+    setConfirmNoNames(false);
     setReassignReviewerSuccess(false);
     setExistingReviewsForReassignment([]);
     setSelectedReviewToReassign(null);
@@ -519,6 +529,7 @@ const [showSearchResults, setShowSearchResults] = useState(false);
         {
           assignmentType: reassignReviewerMode === 'manual' ? 'manual' : 'automatic',
           newReviewerId: reassignReviewerMode === 'manual' ? selectedReviewerForReassignment ?? undefined : undefined,
+          confirmNoNames: needsNoNames(currentManuscriptForReassignment, reassignReviewerMode, selectedReviewerForReassignment ? [selectedReviewerForReassignment] : [], eligibleReviewersForReassignment) && confirmNoNames,
         }
       );
 
@@ -532,7 +543,7 @@ const [showSearchResults, setShowSearchResults] = useState(false);
       }
     } catch (err) {
       console.error("Failed to reassign review:", err);
-      toast.error("Error while reassigning review.");
+      toast.error(getErrorMessage(err, "Error while reassigning review."));
     } finally {
       setReassignReviewerLoading(false);
     }
@@ -720,7 +731,6 @@ useEffect(() => {
                       <option value="">All Statuses</option>
                       <option value="submitted">Submitted</option>
                       <option value="under_review">Under Review</option>
-                      <option value="in_reconciliation">In Reconciliation</option>
                       <option value="approved">Approved</option>
                       <option value="rejected">Rejected</option>
                       <option value="minor_revision">Minor Revision</option>
@@ -896,6 +906,13 @@ useEffect(() => {
                               <span className={`px-2 inline-flex text-xs leading-5 font-semibold ${getStatusBadgeClass(manuscript.status)}`}>
                                 {getStatusLabel(manuscript.status)}
                               </span>
+                              {waitingForCopy(manuscript) ? (
+                                <p className="mt-1 text-xs font-medium text-red">Waiting for a copy without names</p>
+                              ) : ['submitted', 'under_review'].includes(manuscript.status) && (
+                                <p className="mt-1 text-xs text-soft">
+                                  {manuscript.assignedReviewerCount ?? 0} of {REVIEWER_COUNT} reviewers
+                                </p>
+                              )}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-soft">
   <div className="flex flex-col gap-1">
@@ -928,20 +945,20 @@ useEffect(() => {
                                   </DropdownMenuItem>
 
                                   {manuscript.copyrightForm && (
-                                    <DropdownMenuItem onSelect={() => downloadFile(manuscript.copyrightForm!, `copyright-form-${manuscript.manuscriptNumber ?? manuscript._id}`)}>
+                                    <DropdownMenuItem onSelect={() => downloadPrivate(manuscript.copyrightForm!, `copyright-form-${manuscript.manuscriptNumber ?? manuscript._id}`)}>
                                       <Download className="h-4 w-4 mr-2" /> Download copyright form
                                     </DropdownMenuItem>
                                   )}
 
-                                  {!manuscript.originPdfFile && (
+                                  {!manuscript.revisedPdfFile && (
                                     <DropdownMenuItem onSelect={() => handleEditManuscriptClick(manuscript)}>
-                                      <FileText className="h-4 w-4 mr-2" /> Edit Manuscript
+                                      <FileText className="h-4 w-4 mr-2" /> {manuscript.originPdfFile ? 'Replace copy without names' : 'Upload copy without names'}
                                     </DropdownMenuItem>
                                   )}
 
                                   {manuscript.revisedPdfFile && !manuscript.originRevisedPdfFile && (
                                     <DropdownMenuItem onSelect={() => handleEditRevisedManuscriptClick(manuscript)}>
-                                      <FileText className="h-4 w-4 mr-2" /> Edit Revised Manuscript
+                                      <FileText className="h-4 w-4 mr-2" /> Upload revised copy without names
                                     </DropdownMenuItem>
                                   )}
                                   
@@ -952,7 +969,7 @@ useEffect(() => {
                                     </DropdownMenuItem>
                                   )}
 
-                                  {manuscript.submitter.assignedFaculty && manuscript.originPdfFile && (manuscript.assignedReviewerCount ?? 0) < REVIEWER_COUNT && (
+                                  {canAssign(manuscript) && (
                                     <DropdownMenuItem onSelect={() => handleAssignReviewerClick(manuscript)}>
                                       <UserPlus className="h-4 w-4 mr-2" /> Assign reviewer {(manuscript.assignedReviewerCount ?? 0) + 1} of {REVIEWER_COUNT}
                                     </DropdownMenuItem>
@@ -1016,8 +1033,7 @@ useEffect(() => {
           if (!open) {
             setAssignReviewerSuccess(false);
             setAssignReviewerMode(null);
-            setSelectedReviewer(null);
-            setSearchTerm('');
+            setSelectedReviewers([]);
           }
         }}>
           <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -1077,85 +1093,13 @@ useEffect(() => {
                   </div>
                 </div>
               ) : assignReviewerMode === 'manual' ? (
-                <div className="space-y-6">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ph" />
-                    <input
-                      type="text"
-                      placeholder="Search reviewers by name, email, or title..."
-                      className="w-full pl-10 pr-4 py-3 border border-dash focus:ring-2 focus:ring-teal focus:border-transparent transition-all"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="border border-rule overflow-hidden">
-                    {assignReviewerLoading ? (
-                      <div className="flex justify-center items-center py-12">
-                        <Loader2 className="h-8 w-8 animate-spin text-teal" />
-                        <span className="ml-2 text-soft">Loading eligible reviewers...</span>
-                      </div>
-                    ) : eligibleReviewers.filter(reviewer =>
-                      reviewer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                      reviewer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                      (reviewer.facultyTitle && reviewer.facultyTitle.toLowerCase().includes(searchTerm.toLowerCase()))
-                    ).length === 0 ? (
-                      <div className="text-center py-12 text-soft">
-                        <Users className="h-8 w-8 mx-auto mb-2 text-ph" />
-                        <p>No eligible reviewers found</p>
-                      </div>
-                    ) : (
-                      <div className="max-h-80 overflow-y-auto">
-                        {eligibleReviewers
-                          .filter(reviewer =>
-                            reviewer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                            reviewer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                            (reviewer.facultyTitle && reviewer.facultyTitle.toLowerCase().includes(searchTerm.toLowerCase()))
-                          )
-                          .map((reviewer) => (
-                            <div
-                              key={reviewer._id}
-                              className={`p-4 hover:bg-tint/50 cursor-pointer border-b border-rule last:border-b-0 transition-colors ${
-                                selectedReviewer === reviewer._id ? 'bg-tint border-l-4 border-l-teal' : ''
-                              }`}
-                              onClick={() => setSelectedReviewer(reviewer._id)}
-                            >
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center space-x-4">
-                                  <div className="flex-shrink-0">
-                                    <div className={`h-10 w-10 flex items-center justify-center ${
-                                      selectedReviewer === reviewer._id ? 'bg-tint' : 'bg-tint'
-                                    }`}>
-                                      <User className={`h-5 w-5 ${
-                                        selectedReviewer === reviewer._id ? 'text-teal' : 'text-soft'
-                                      }`} />
-                                    </div>
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-medium text-ink">{reviewer.name}</p>
-                                    <p className="text-sm text-soft">{reviewer.facultyTitle}</p>
-                                    <p className="text-xs text-ph">{reviewer.email}</p>
-                                  </div>
-                                </div>
-                                <div className="text-right text-sm space-y-1">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-soft">{reviewer.totalReviewsCount}</span>
-                                    <span className="text-xs text-soft">reviews</span>
-                                  </div>
-                                  <div className={`text-xs font-medium ${
-                                    (reviewer.completionRate && reviewer.completionRate >= 80) ? 'text-green-600' : 
-                                    (reviewer.completionRate && reviewer.completionRate >= 60) ? 'text-yellow-600' : 'text-red-600'
-                                  }`}>
-                                    {reviewer.completionRate}% completion
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
+                <ReviewerPicker
+                  reviewers={eligibleReviewers}
+                  loading={assignReviewerLoading}
+                  selected={selectedReviewers}
+                  onChange={setSelectedReviewers}
+                  max={REVIEWER_COUNT - (currentManuscriptForReviewer?.assignedReviewerCount ?? 0)}
+                />
               ) : (
                 <div className="text-center py-8">
                   <div className="h-16 w-16 bg-tint flex items-center justify-center mx-auto mb-4">
@@ -1169,6 +1113,9 @@ useEffect(() => {
               )}
             </div>
 
+            {needsNoNames(currentManuscriptForReviewer, assignReviewerMode, selectedReviewers, eligibleReviewers) && (
+              <NoNamesCheck checked={confirmNoNames} onChange={setConfirmNoNames} />
+            )}
             <DialogFooter className="border-t pt-4">
               <Button
                 variant="outline"
@@ -1180,11 +1127,15 @@ useEffect(() => {
               {assignReviewerMode && !assignReviewerSuccess && (
                 <Button
                   onClick={handleAssignReviewerSubmit}
-                  disabled={assignReviewerLoading || (assignReviewerMode === 'manual' && !selectedReviewer)}
+                  disabled={
+                    assignReviewerLoading ||
+                    (assignReviewerMode === 'manual' && selectedReviewers.length === 0) ||
+                    (needsNoNames(currentManuscriptForReviewer, assignReviewerMode, selectedReviewers, eligibleReviewers) && !confirmNoNames)
+                  }
                   className="bg-teal hover:bg-teal text-white"
                 >
                   {assignReviewerLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                  {assignReviewerMode === 'auto' ? 'Auto Assign' : 'Assign to Selected'}
+                  {assignReviewerMode === 'auto' ? 'Auto Assign' : `Assign ${selectedReviewers.length || ''} selected`}
                 </Button>
               )}
             </DialogFooter>
@@ -1198,7 +1149,6 @@ useEffect(() => {
             setReassignReviewerSuccess(false);
             setReassignReviewerMode(null);
             setSelectedReviewerForReassignment(null);
-            setSearchTermForReassignment('');
             setExistingReviewsForReassignment([]);
             setSelectedReviewToReassign(null);
           }
@@ -1319,85 +1269,12 @@ useEffect(() => {
                   </div>
                 </div>
               ) : reassignReviewerMode === 'manual' ? (
-                <div className="space-y-6">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ph" />
-                    <input
-                      type="text"
-                      placeholder="Search reviewers by name, email, or title..."
-                      className="w-full pl-10 pr-4 py-3 border border-dash focus:ring-2 focus:ring-teal focus:border-transparent transition-all"
-                      value={searchTermForReassignment}
-                      onChange={(e) => setSearchTermForReassignment(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="border border-rule overflow-hidden">
-                    {reassignReviewerLoading ? (
-                      <div className="flex justify-center items-center py-12">
-                        <Loader2 className="h-8 w-8 animate-spin text-teal" />
-                        <span className="ml-2 text-soft">Loading eligible reviewers...</span>
-                      </div>
-                    ) : eligibleReviewersForReassignment.filter(reviewer =>
-                      reviewer.name.toLowerCase().includes(searchTermForReassignment.toLowerCase()) ||
-                      reviewer.email.toLowerCase().includes(searchTermForReassignment.toLowerCase()) ||
-                      (reviewer.facultyTitle && reviewer.facultyTitle.toLowerCase().includes(searchTermForReassignment.toLowerCase()))
-                    ).length === 0 ? (
-                      <div className="text-center py-12 text-soft">
-                        <Users className="h-8 w-8 mx-auto mb-2 text-ph" />
-                        <p>No eligible reviewers found</p>
-                      </div>
-                    ) : (
-                      <div className="max-h-80 overflow-y-auto">
-                        {eligibleReviewersForReassignment
-                          .filter(reviewer =>
-                            reviewer.name.toLowerCase().includes(searchTermForReassignment.toLowerCase()) ||
-                            reviewer.email.toLowerCase().includes(searchTermForReassignment.toLowerCase()) ||
-                            (reviewer.facultyTitle && reviewer.facultyTitle.toLowerCase().includes(searchTermForReassignment.toLowerCase()))
-                          )
-                          .map((reviewer) => (
-                            <div
-                              key={reviewer._id}
-                              className={`p-4 hover:bg-tint/50 cursor-pointer border-b border-rule last:border-b-0 transition-colors ${
-                                selectedReviewerForReassignment === reviewer._id ? 'bg-tint border-l-4 border-l-teal' : ''
-                              }`}
-                              onClick={() => setSelectedReviewerForReassignment(reviewer._id)}
-                            >
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center space-x-4">
-                                  <div className="flex-shrink-0">
-                                    <div className={`h-10 w-10 flex items-center justify-center ${
-                                      selectedReviewerForReassignment === reviewer._id ? 'bg-tint' : 'bg-tint'
-                                    }`}>
-                                      <User className={`h-5 w-5 ${
-                                        selectedReviewerForReassignment === reviewer._id ? 'text-teal' : 'text-soft'
-                                      }`} />
-                                    </div>
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-medium text-ink">{reviewer.name}</p>
-                                    <p className="text-sm text-soft">{reviewer.facultyTitle}</p>
-                                    <p className="text-xs text-ph">{reviewer.email}</p>
-                                  </div>
-                                </div>
-                                <div className="text-right text-sm space-y-1">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-soft">{reviewer.totalReviewsCount}</span>
-                                    <span className="text-xs text-soft">reviews</span>
-                                  </div>
-                                  <div className={`text-xs font-medium ${
-                                    (reviewer.completionRate && reviewer.completionRate >= 80) ? 'text-green-600' : 
-                                    (reviewer.completionRate && reviewer.completionRate >= 60) ? 'text-yellow-600' : 'text-red-600'
-                                  }`}>
-                                    {reviewer.completionRate}% completion
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
+                <ReviewerPicker
+                  reviewers={eligibleReviewersForReassignment}
+                  loading={reassignReviewerLoading}
+                  selected={selectedReviewerForReassignment ? [selectedReviewerForReassignment] : []}
+                  onChange={(ids) => setSelectedReviewerForReassignment(ids[0] ?? null)}
+                />
               ) : (
                 <div className="text-center py-8">
                   <div className="h-16 w-16 bg-tint flex items-center justify-center mx-auto mb-4">
@@ -1411,6 +1288,9 @@ useEffect(() => {
               )}
             </div>
 
+            {needsNoNames(currentManuscriptForReassignment, reassignReviewerMode, selectedReviewerForReassignment ? [selectedReviewerForReassignment] : [], eligibleReviewersForReassignment) && (
+              <NoNamesCheck checked={confirmNoNames} onChange={setConfirmNoNames} />
+            )}
             <DialogFooter className="border-t pt-4">
               <Button
                 variant="outline"
@@ -1422,7 +1302,11 @@ useEffect(() => {
               {reassignReviewerMode && !reassignReviewerSuccess && (
                 <Button
                   onClick={handleReassignReviewerSubmit}
-                  disabled={reassignReviewerLoading || (reassignReviewerMode === 'manual' && !selectedReviewerForReassignment)}
+                  disabled={
+                    reassignReviewerLoading ||
+                    (reassignReviewerMode === 'manual' && !selectedReviewerForReassignment) ||
+                    (needsNoNames(currentManuscriptForReassignment, reassignReviewerMode, selectedReviewerForReassignment ? [selectedReviewerForReassignment] : [], eligibleReviewersForReassignment) && !confirmNoNames)
+                  }
                   className="bg-teal hover:bg-teal text-white"
                 >
                   {reassignReviewerLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
@@ -1560,7 +1444,7 @@ useEffect(() => {
           <DialogHeader>
             <DialogTitle>Edit Manuscript</DialogTitle>
             <DialogDescription>
-              Upload a new version of the manuscript. This will replace the existing file.
+              Upload the Word file with every author name removed. Reviewers get this copy. The author&apos;s own file is kept for editors.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -1581,7 +1465,7 @@ useEffect(() => {
           <DialogHeader>
             <DialogTitle>Edit Revised Manuscript</DialogTitle>
             <DialogDescription>
-              Upload a new version of the revised manuscript. This will replace the existing revised file and trigger the review process.
+              Upload the revised Word file with every author name removed. It then goes to the chosen reviewers.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">

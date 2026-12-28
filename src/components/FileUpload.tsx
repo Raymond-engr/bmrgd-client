@@ -12,7 +12,7 @@ interface FileUploadProps {
 
 export function FileUpload({
   onFileSelect,
-  acceptedFileType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  acceptedFileType = 'application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   maxFileSize = 10,
 }: FileUploadProps) {
   const [file, setFile] = useState<File | null>(null);
@@ -24,8 +24,8 @@ export function FileUpload({
     setError(null);
 
     // Check file type
-    if (file.type !== acceptedFileType) {
-      const friendlyTypeName = acceptedFileType.includes('word') ? 'DOCX' : 'file';
+    if (!acceptedFileType.split(',').includes(file.type)) {
+      const friendlyTypeName = acceptedFileType.includes('word') ? 'DOC or DOCX' : 'file';
       setError(`Only ${friendlyTypeName} files are accepted.`);
       return false;
     }

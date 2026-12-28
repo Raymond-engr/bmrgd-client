@@ -9,9 +9,11 @@ import {
   Loader2, ArrowLeft, Calendar, User, Mail, BookOpen, 
   FileText, Clock, Download, ClipboardList,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { articleTypeLabel } from '@/lib/journal';
-import { downloadFile } from '@/lib/download';
 import { Button } from '@/components/ui/button';
+
+const FEE_LABELS = { not_due: 'Not due', due: 'Due', paid: 'Paid', waived: 'Waived' };
 
 export default function ManuscriptDetailPage() {
   const { id } = useParams();
@@ -51,6 +53,14 @@ export default function ManuscriptDetailPage() {
       hour: '2-digit',
       minute: '2-digit'
     });
+  };
+
+  const downloadPrivate = async (url: string, name: string) => {
+    try {
+      await manuscriptAdminApi.downloadPrivate(url, name);
+    } catch {
+      toast.error('Could not download the file.');
+    }
   };
 
   const getStatusBadgeClass = (status: string) => {
@@ -188,21 +198,17 @@ export default function ManuscriptDetailPage() {
                         </dd>
                       </div>
                       <div>
+                        <dt className="text-xs text-soft">Publication fee</dt>
+                        <dd className="font-medium text-ink">{FEE_LABELS[manuscript.payment?.status ?? 'not_due']}</dd>
+                      </div>
+                      <div>
                         <dt className="text-xs text-soft">Copyright Transfer Form</dt>
                         <dd className="font-medium text-ink">
                           {manuscript.copyrightForm ? (
                             <span className="flex flex-wrap items-center gap-4 mt-1">
-                              <a
-                                href={manuscript.copyrightForm}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-teal underline"
-                              >
-                                <BookOpen className="h-4 w-4" /> View
-                              </a>
                               <button
                                 type="button"
-                                onClick={() => downloadFile(manuscript.copyrightForm!, `copyright-form-${manuscript.manuscriptNumber ?? manuscript._id}`)}
+                                onClick={() => downloadPrivate(manuscript.copyrightForm!, `copyright-form-${manuscript.manuscriptNumber ?? manuscript._id}`)}
                                 className="inline-flex items-center gap-1 text-teal underline"
                               >
                                 <Download className="h-4 w-4" /> Download
@@ -324,7 +330,9 @@ export default function ManuscriptDetailPage() {
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-3">
                             <FileText className="h-5 w-5 text-ph" />
-                            <span className="text-sm font-medium text-ink">Manuscript PDF</span>
+                            <span className="text-sm font-medium text-ink">
+                              {manuscript.originPdfFile ? 'Copy without names' : "Author's file (no copy without names yet)"}
+                            </span>
                           </div>
                           <a 
                             href={manuscript.pdfFile}
@@ -336,6 +344,15 @@ export default function ManuscriptDetailPage() {
                             <BookOpen className="h-4 w-4" />
                           </a>
                         </div>
+                        {manuscript.originPdfFile && (
+                          <button
+                            type="button"
+                            onClick={() => downloadPrivate(manuscript.originPdfFile!, `original-${manuscript.manuscriptNumber ?? manuscript._id}`)}
+                            className="mt-3 flex items-center gap-2 text-sm font-medium text-teal underline"
+                          >
+                            <Download className="h-4 w-4" /> Download the author&apos;s original
+                          </button>
+                        )}
                       </div>
                     </div>
                   )}
@@ -361,14 +378,16 @@ export default function ManuscriptDetailPage() {
             <FileText className="h-4 w-4 mr-2" />
             View Revised PDF
           </Button>
-          <Button
-            onClick={() => window.open(manuscript.pdfFile, '_blank')}
-            size="sm"
-            variant="outline"
-          >
-            <FileText className="h-4 w-4 mr-2" />
-            View Original
-          </Button>
+          {manuscript.originRevisedPdfFile && (
+            <Button
+              onClick={() => downloadPrivate(manuscript.originRevisedPdfFile!, `revised-original-${manuscript.manuscriptNumber ?? manuscript._id}`)}
+              size="sm"
+              variant="outline"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Revised original
+            </Button>
+          )}
         </div>
       </div>
 

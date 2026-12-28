@@ -135,7 +135,11 @@ export interface Manuscript {
   revisionAllowed?: boolean;
   reviewersForRevision?: string[];
   supersededBy?: string;
+  /** Sent to the admin only, apart from the status and date the author sees. */
+  payment?: { status: PaymentStatus; updatedAt?: string };
 }
+
+export type PaymentStatus = "not_due" | "due" | "paid" | "waived";
 
 export interface ManuscriptListResponse {
   success: boolean;
@@ -194,9 +198,12 @@ export interface EligibleReviewer {
   _id: string;
   name: string;
   email: string;
-  facultyTitle?: string;
-  totalReviewsCount?: number;
-  completionRate?: number;
+  role: string;
+  faculty?: string;
+  areaOfSpecialization?: string;
+  sameField: boolean;
+  sameDepartment: boolean;
+  coAuthor: boolean;
 }
 
 export interface EligibleReviewersResponse {
@@ -206,7 +213,9 @@ export interface EligibleReviewersResponse {
 
 export interface AssignReviewerRequest {
   assignmentType: "automatic" | "manual";
-  reviewerId?: string;
+  reviewerIds?: string[];
+  /** Only when the admin has ticked that a file with no copy names no one. */
+  confirmNoNames?: boolean;
 }
 
 export interface AssignReviewerResponse {
@@ -225,6 +234,7 @@ export interface AssignReviewerResponse {
 export interface ReassignReviewRequest {
   assignmentType: "automatic" | "manual";
   newReviewerId?: string;
+  confirmNoNames?: boolean;
 }
 
 export interface ExistingReviewForReassignment {
@@ -1304,6 +1314,30 @@ export const manuscriptAdminApi = {
       console.error("Failed to assign reviewer:", error);
       throw error;
     }
+  },
+
+  /**
+   * Saves a file only an admin may read, such as the copyright form or the
+   * author's original. Only the path is used, so the token goes to our API.
+   */
+  downloadPrivate: async (url: string, name: string): Promise<void> => {
+    const { data } = await api.get<Blob>(url.slice(url.indexOf("/admin/")), {
+      responseType: "blob",
+      timeout: 60000,
+    });
+    const extension =
+      {
+        "application/pdf": ".pdf",
+        "application/msword": ".doc",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+        "image/jpeg": ".jpg",
+        "image/png": ".png",
+      }[data.type] ?? "";
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(data);
+    link.download = `${name}${extension}`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   },
 
   // Get eligible reviewers for manuscript

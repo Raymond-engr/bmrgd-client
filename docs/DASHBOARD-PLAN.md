@@ -32,9 +32,9 @@ top of the script) and no real email: each message is printed instead. Then
 | 1 | `admin/author-invite`, `admin/reviewer-invite` | `invite*`, `add*Profile`, `resend*Invitation`, `delete*`, `get*Invitations` | Adds a role to an account; delete removes a role | Yes |
 | 1 | `admin/authors` | `getAuthors`, `getAuthorDetails`, `send/resendAuthorCredentials` | Resend no longer resets a password | Yes |
 | 1 | `admin/reviewers` | `getAllReviewers`, `getReviewerById`, `checkOverdueReviews` | Check only | Yes |
-| 2 Manuscripts | `admin/manuscripts` | `getManuscripts`, `searchManuscripts`, `editManuscript`, `editRevisedManuscript`, `assignReviewer`, `reassign*`, `getEligible*`, `assignFaculty` | Number, type, three reviewers, several at once, conflict notes, blind copy, `confirmNoNames`, revisions waiting for a copy | |
-| 2 | `admin/manuscripts/[id]` | `getManuscriptById` | Number, type, phone, signed-in downloads, payment status | |
-| 2 | `admin/dashboard` | `getStatistics` | Hide reconciliation cards | |
+| 2 Manuscripts | `admin/manuscripts` | `getManuscripts`, `searchManuscripts`, `editManuscript`, `editRevisedManuscript`, `assignReviewer`, `reassign*`, `getEligible*`, `assignFaculty` | Number, type, three reviewers, several at once, conflict notes, blind copy, `confirmNoNames`, revisions waiting for a copy | Yes |
+| 2 | `admin/manuscripts/[id]` | `getManuscriptById` | Number, type, phone, signed-in downloads, payment status | Yes |
+| 2 | `admin/dashboard` | `getStatistics` | Hide reconciliation cards | Yes |
 | 3 Reviews | `admin/reviews`, `admin/reviews/[id]` | `manuscriptReviewApi.*`, `sendReviewToAuthor` | Tally; no reconciliation; shared detail component | |
 | 3 | `admin/decisions`, `admin/decisions/[id]` | `getManuscriptsForDecision`, `updateManuscriptStatus`, `getReviewDetails` | Tally; same shared component | |
 | 3 | `admin/assignments`, `admin/assignments/[id]` | `adminReviewApi.*` | Number; hide reconciliation | |
@@ -55,8 +55,11 @@ top of the script) and no real email: each message is printed instead. Then
 - Connect any public page still on sample data, and turn sample data off by default.
 - Update `../bmrgd-kit/client-docs` and list what is still open.
 
+## To check in the final walk-through
+- The "Waiting for a copy without names" label and the revised copy upload. They need a full review round first.
+
 ## Found in the backend (not changed from here)
 
-- Fixed 2026-12-28, not committed in bmrgd-server: the upgraded packages (agenda 6, zod 4, mongodb 8 and others).
+- Fixed and merged 2026-12-28 in bmrgd-server: the upgraded packages (agenda 6, zod 4, mongodb 8 and others).
 - `npm test` there now wants MongoDB 8.3 and will download about 880 MB, unless `MONGOMS_SYSTEM_BINARY` points at
   an installed `mongod`.
