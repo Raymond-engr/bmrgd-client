@@ -62,6 +62,7 @@ top of the script) and no real email: each message is printed instead. Then
   an installed `mongod`.
 - **A revision asked for from Final Decisions or Override cannot be uploaded.** `minor_revision` and `major_revision`
   answer 400 "not currently open for revision". Only Send Review with revision works. Tried on 2026-12-28.
+  Final Decisions no longer offers them; Override still does.
 - Send Review is accepted on an approved or rejected paper and replaces the decision. The dashboard hides the button.
 - Review details leave out reviewer ids, so All Reviews takes them from the list.
 - The review list and the editors' own assignments leave out `manuscriptNumber`; the dashboard looks it up.

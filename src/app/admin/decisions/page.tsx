@@ -10,15 +10,8 @@ import {
   XCircle, 
   RefreshCw,
   FileText,
-  Loader2,
-  MoreVertical
+  Loader2
 } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Tally } from '@/components/admin/Tally';
 import { getErrorMessage, manuscriptAdminApi, type DecisionManuscript } from '@/services/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -107,7 +100,7 @@ export default function DecisionsPage() {
           <div>
             <h1 className="text-2xl font-bold text-ink">Final Decisions</h1>
             <p className="text-soft mt-1 text-sm sm:text-base">
-              Review completed manuscripts and make final decisions
+              Approve or reject reviewed manuscripts. To ask for a revision, use Send Review on All Reviews.
             </p>
           </div>
           <Button onClick={loadManuscripts} variant="outline">
@@ -199,24 +192,15 @@ export default function DecisionsPage() {
                           <CheckCircle className="h-4 w-4 mr-1" />
                           Approve
                         </Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button size="sm" variant="outline" className="px-2">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent>
-                            <DropdownMenuItem onClick={() => handleDecisionClick(manuscript, 'minor_revision')}>
-                              Minor Revision
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleDecisionClick(manuscript, 'major_revision')}>
-                              Major Revision
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleDecisionClick(manuscript, 'rejected')}>
-                              Reject
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <Button
+                          size="sm"
+                          onClick={() => handleDecisionClick(manuscript, 'rejected')}
+                          className="border-red-200 text-red-700 hover:bg-red-50"
+                          variant="outline"
+                        >
+                          <XCircle className="h-4 w-4 mr-1" />
+                          Reject
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -270,24 +254,15 @@ export default function DecisionsPage() {
                       <XCircle className="h-4 w-4 mr-1" />
                       Reject
                     </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button size="sm" variant="outline" className="px-2">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent>
-                        <DropdownMenuItem onClick={() => handleDecisionClick(manuscript, 'minor_revision')}>
-                          Minor Revision
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDecisionClick(manuscript, 'major_revision')}>
-                          Major Revision
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => router.push(`/admin/decisions/${manuscript._id}`)}>
-                          View Details
-                           </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <Button
+                      size="sm"
+                      onClick={() => router.push(`/admin/decisions/${manuscript._id}`)}
+                      variant="outline"
+                      className="px-2"
+                      aria-label="View details"
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -302,10 +277,7 @@ export default function DecisionsPage() {
           <div className="bg-white max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <h2 className="text-xl font-bold text-ink mb-4">
-                {decision === 'approved' ? 'Approve Manuscript' : 
-                 decision === 'rejected' ? 'Reject Manuscript' :
-                 decision === 'minor_revision' ? 'Request Minor Revision' :
-                 'Request Major Revision'}
+                {decision === 'approved' ? 'Approve Manuscript' : 'Reject Manuscript'}
               </h2>
               
               <div className="mb-4 p-3 bg-blue-50 border border-blue-200">
@@ -325,8 +297,6 @@ export default function DecisionsPage() {
                 >
                   <option value="approved">Approve for Publication</option>
                   <option value="rejected">Reject</option>
-                  <option value="minor_revision">Request Minor Revision</option>
-                  <option value="major_revision">Request Major Revision</option>
                 </select>
               </div>
 
@@ -339,7 +309,7 @@ export default function DecisionsPage() {
                   onChange={(e) => setFeedback(e.target.value)}
                   rows={6}
                   className="w-full p-3 border border-dash focus:ring-2 focus:ring-teal focus:border-transparent"
-                  placeholder="The author receives this by email and on the dashboard. Combine the reviewers’ comments for the author into one constructive note. If you are asking for a minor or major revision, start from the comment of the reviewer whose decision you are following."
+                  placeholder="The author receives this by email and on the dashboard. Combine the reviewers’ comments for the author into one constructive note."
                 />
               </div>
 
@@ -357,8 +327,7 @@ export default function DecisionsPage() {
                   disabled={isSubmitting || !feedback.trim()}
                   className={`flex-1 ${
                     decision === 'approved' ? 'bg-green-600 hover:bg-green-700' :
-                    decision === 'rejected' ? 'bg-red-600 hover:bg-red-700' :
-                    'bg-teal hover:bg-teal-deep'
+                    'bg-red-600 hover:bg-red-700'
                   }`}
                 >
                   {isSubmitting ? (
