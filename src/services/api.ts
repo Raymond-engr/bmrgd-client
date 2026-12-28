@@ -324,6 +324,14 @@ export interface AddAuthorData {
   orcid?: string;
 }
 
+/** How the reviews of a paper stand. `recommendation` is null while reviews are missing or evenly split. */
+export interface ReviewTally {
+  inFavour: number;
+  against: number;
+  required: number;
+  recommendation: "publishable" | "not_publishable" | null;
+}
+
 export interface ManuscriptReview {
   _id: string;
   title: string;
@@ -337,6 +345,9 @@ export interface ManuscriptReview {
     name: string;
     email: string;
   };
+  tally: ReviewTally;
+  /** As stored. `reviewer` is the account id, which the detail response leaves out. */
+  reviews: Array<{ _id: string; reviewer: string }>;
 }
 
 export interface ManuscriptReviewListResponse {
@@ -352,13 +363,12 @@ export interface ManuscriptReviewListResponse {
 }
 
 export interface ReviewDetail {
-  _id: string;
+  id: string;
   reviewType: "human" | "reconciliation";
   reviewer: {
-    _id: string;
     name: string;
     email: string;
-  };
+  } | null;
   scores: ReviewScores;
   totalScore: number;
   reviewDecision: string;
@@ -382,7 +392,6 @@ export interface ManuscriptReviewDetails {
   manuscript: {
     _id: string;
     title: string;
-    abstract: string;
     status: string;
     createdAt: string;
     updatedAt: string;
@@ -391,6 +400,7 @@ export interface ManuscriptReviewDetails {
       email: string;
     };
   };
+  tally: ReviewTally;
   reviewSummary: {
     totalReviews: number;
     completedReviews: number;
@@ -421,6 +431,17 @@ export interface ReviewDecision {
   NOT_PUBLISHABLE: "not_publishable";
   PUBLISHABLE_WITH_MINOR_REVISION: "publishable_with_minor_revision";
   PUBLISHABLE_WITH_MAJOR_REVISION: "publishable_with_major_revision";
+}
+
+/** A decision-list item is the stored paper: `submitter` is only an id. */
+export interface DecisionManuscript {
+  _id: string;
+  manuscriptNumber?: string;
+  title: string;
+  status: string;
+  revisedFrom?: string;
+  revisedPdfFile?: string;
+  tally: ReviewTally;
 }
 
 export interface ReviewScores {
@@ -1407,18 +1428,32 @@ export const manuscriptAdminApi = {
     }
   },
 
-  // Get manuscripts pending decision (reviewed manuscripts)
-  getManuscriptsForDecision: async (params: {
-    page?: number;
-    limit?: number;
-  }): Promise<ManuscriptListResponse> => {
+  // Get manuscripts pending decision. The server sends them all at once.
+  getManuscriptsForDecision: async (): Promise<{
+    success: boolean;
+    count: number;
+    data: DecisionManuscript[];
+  }> => {
     try {
-      const response = await api.get("/admin/decisions", { params });
+      const response = await api.get("/admin/decisions");
       return response.data;
     } catch (error) {
       console.error("Failed to fetch manuscripts for decision:", error);
       throw error;
     }
+  },
+
+  // Manuscript numbers by id, for the lists whose endpoint leaves them out
+  getManuscriptNumbers: async (): Promise<Record<string, string>> => {
+    const response = await api.get("/admin/manuscripts", {
+      params: { limit: 1000 },
+    });
+    return Object.fromEntries(
+      (response.data as ManuscriptListResponse).data.map((m) => [
+        m._id,
+        m.manuscriptNumber ?? "",
+      ]),
+    );
   },
 
   // Update manuscript status (final decision)

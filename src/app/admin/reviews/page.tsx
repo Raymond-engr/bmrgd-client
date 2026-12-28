@@ -14,7 +14,6 @@ import {
 import { 
   Eye,  
   Search, 
-  AlertTriangle, 
   Clock, 
   CheckCircle, 
   RefreshCw,
@@ -24,30 +23,20 @@ import {
   ArrowDown
 } from 'lucide-react';
 import { SendReviewDialog } from '@/components/admin/SendReviewDialog';
-import { manuscriptReviewApi } from '@/services/api';
+import { Tally } from '@/components/admin/Tally';
+import {
+  getErrorMessage,
+  manuscriptAdminApi,
+  manuscriptReviewApi,
+  type ManuscriptReview,
+} from '@/services/api';
+import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
-
-interface ManuscriptReview {
-  _id: string;
-  title: string;
-  status: string;
-  totalReviews: number;
-  completedReviews: number;
-  hasDiscrepancy: boolean;
-  createdAt: string;
-  updatedAt: string;
-  submitter: {
-    name: string;
-    email: string;
-  };
-}
 
 interface ReviewStatistics {
   totalWithReviews: number;
   underReview: number;
   reviewed: number;
-  inReconciliation: number;
-  withDiscrepancy: number;
   completionRate: number;
 }
 
@@ -55,7 +44,6 @@ interface ManuscriptReviewParams {
   page: number;
   limit: number;
   status?: string;
-  discrepancy?: string;
 }
 
 export default function ManuscriptReviewsPage() {
@@ -63,6 +51,7 @@ export default function ManuscriptReviewsPage() {
   const router = useRouter();
 
   const [manuscripts, setManuscripts] = useState<ManuscriptReview[]>([]);
+  const [numbers, setNumbers] = useState<Record<string, string>>({});
   const [statistics, setStatistics] = useState<ReviewStatistics | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -75,9 +64,7 @@ export default function ManuscriptReviewsPage() {
 
   // Filters
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [discrepancyFilter, setDiscrepancyFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [showDiscrepancyOnly, setShowDiscrepancyOnly] = useState(false);
   const [sortBy, setSortBy] = useState<'title' | 'date' | 'progress'>('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
@@ -101,16 +88,12 @@ export default function ManuscriptReviewsPage() {
       if (statusFilter !== 'all') {
         params.status = statusFilter;
       }
-      if (discrepancyFilter !== 'all') {
-        params.discrepancy = discrepancyFilter;
-      }
-
-      if (showDiscrepancyOnly) {
-        params.discrepancy = 'true';
-      }
-
       // Load manuscripts
-      const response = await manuscriptReviewApi.getAllReviews(params);
+      const [response, numbersById] = await Promise.all([
+        manuscriptReviewApi.getAllReviews(params),
+        manuscriptAdminApi.getManuscriptNumbers(),
+      ]);
+      setNumbers(numbersById);
 
       let manuscripts = response.data;
 
@@ -118,7 +101,8 @@ export default function ManuscriptReviewsPage() {
       if (searchQuery) {
         manuscripts = manuscripts.filter(m =>
           m.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          m.submitter.name.toLowerCase().includes(searchQuery.toLowerCase())
+          m.submitter.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          !!numbersById[m._id]?.toLowerCase().includes(searchQuery.toLowerCase())
         );
       }
 
@@ -153,7 +137,7 @@ export default function ManuscriptReviewsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, discrepancyFilter, showDiscrepancyOnly, statusFilter, searchQuery, sortBy, sortOrder]);
+  }, [currentPage, statusFilter, searchQuery, sortBy, sortOrder]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -162,7 +146,7 @@ export default function ManuscriptReviewsPage() {
       }
     });
     return () => clearTimeout(timer);
-  }, [isAuthenticated, currentPage, statusFilter, discrepancyFilter, showDiscrepancyOnly, searchQuery, sortBy, sortOrder, loadData]);
+  }, [isAuthenticated, currentPage, statusFilter, searchQuery, sortBy, sortOrder, loadData]);
 
   const handleViewDetails = (manuscriptId: string) => {
     const isValidObjectId = /^[0-9a-fA-F]{24}$/.test(manuscriptId);
@@ -174,38 +158,29 @@ export default function ManuscriptReviewsPage() {
     router.push(`/admin/reviews/${manuscriptId}`);
   };
 
-  const openSendReview = async (manuscriptId: string, title: string) => {
+  const openSendReview = async ({ _id: manuscriptId, title, reviews }: ManuscriptReview) => {
   try {
     const details = await manuscriptReviewApi.getReviewDetails(manuscriptId);
     const completed = [...details.data.reviews.human, ...details.data.reviews.reconciliation]
       .filter((r) => r.status === 'completed' && r.reviewer);
+    const accountIds = new Map(reviews.map((r) => [r._id, r.reviewer]));
     setSendReviewTarget({
       id: manuscriptId,
       title,
       reviewers: completed.map((r) => ({
-        id: r.reviewer._id,
-        name: r.reviewer.name,
+        id: accountIds.get(r.id)!,
+        name: r.reviewer!.name,
         commentsForAuthor: r.comments?.commentsForAuthor,   // NEW
       })),
     });
-  } catch {
-    console.error('Failed to load reviewers for', manuscriptId);
+  } catch (error) {
+    toast.error(getErrorMessage(error, 'The reviews did not load'));
   }
 };
 
-  const getStatusBadge = (status: string, hasDiscrepancy: boolean) => {
+  const getStatusBadge = (status: string) => {
     const baseClasses = "inline-flex items-center gap-1 text-xs font-medium";
     
-    if (hasDiscrepancy) {
-      return (
-        <div className={`${baseClasses} bg-orange-100 text-orange-800 px-2.5 py-1.5`}>
-          <AlertTriangle size={14} />
-          <span className="hidden sm:inline">Discrepancy</span>
-          <span className="sm:hidden">Flag</span>
-        </div>
-      );
-    }
-
     switch (status) {
       case 'under_review':
         return (
@@ -223,14 +198,6 @@ export default function ManuscriptReviewsPage() {
             <span className="sm:hidden">Done</span>
           </div>
         );
-      case 'in_reconciliation':
-        return (
-          <div className={`${baseClasses} bg-tint text-teal-deep px-2.5 py-1.5`}>
-            <RefreshCw size={14} />
-            <span className="hidden sm:inline">Reconciliation</span>
-            <span className="sm:hidden">Recon.</span>
-          </div>
-        );
         case 'review_communicated':
   return (
     <div className={`${baseClasses} bg-teal-100 text-teal-800 px-2.5 py-1.5`}>
@@ -242,7 +209,7 @@ export default function ManuscriptReviewsPage() {
       default:
         return (
           <div className={`${baseClasses} bg-tint text-ink px-2.5 py-1.5`}>
-            {status}
+            {status.replace(/_/g, ' ')}
           </div>
         );
     }
@@ -281,41 +248,16 @@ export default function ManuscriptReviewsPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-ink">
-              {showDiscrepancyOnly ? 'Flagged Manuscripts' : 'Manuscript Reviews'}
-            </h1>
+            <h1 className="text-2xl font-bold text-ink">Manuscript Reviews</h1>
             <p className="text-soft mt-1 text-sm sm:text-base">
-              {showDiscrepancyOnly 
-                ? 'Manuscripts flagged for discrepancy requiring reconciliation'
-                : 'Monitor and manage manuscript review progress'
-              }
+              Monitor and manage manuscript review progress
             </p>
           </div>
-          <Button
-            onClick={() => {
-              setShowDiscrepancyOnly(!showDiscrepancyOnly);
-              setCurrentPage(1);
-            }}
-            variant={showDiscrepancyOnly ? "default" : "outline"}
-            className={`w-full sm:w-auto ${
-              showDiscrepancyOnly 
-                ? "bg-orange-600 hover:bg-orange-700" 
-                : "border-orange-200 text-orange-700 hover:bg-orange-50"
-            }`}
-          >
-            <AlertTriangle size={16} className="mr-2" />
-            <span className="hidden sm:inline">
-              {showDiscrepancyOnly ? 'Show All Reviews' : 'Show Discrepancies Only'}
-            </span>
-            <span className="sm:hidden">
-              {showDiscrepancyOnly ? 'Show All' : 'Discrepancies'}
-            </span>
-          </Button>
         </div>
 
         {/* Statistics Cards */}
-        {statistics && !showDiscrepancyOnly && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-6">
+        {statistics && (
+          <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
             <div className="bg-white border p-3 sm:p-4">
               <div className="flex items-center justify-between">
                 <div className="min-w-0">
@@ -345,26 +287,6 @@ export default function ManuscriptReviewsPage() {
                 <CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 text-green-600 flex-shrink-0 opacity-50" />
               </div>
             </div>
-
-            <div className="bg-white border p-3 sm:p-4">
-              <div className="flex items-center justify-between">
-                <div className="min-w-0">
-                  <p className="text-xs sm:text-sm font-medium text-soft truncate">Recon.</p>
-                  <p className="text-lg sm:text-2xl font-bold text-teal">{statistics.inReconciliation}</p>
-                </div>
-                <RefreshCw className="h-6 w-6 sm:h-8 sm:w-8 text-teal flex-shrink-0 opacity-50" />
-              </div>
-            </div>
-
-            <div className="bg-white border p-3 sm:p-4">
-              <div className="flex items-center justify-between">
-                <div className="min-w-0">
-                  <p className="text-xs sm:text-sm font-medium text-soft truncate">Flags</p>
-                  <p className="text-lg sm:text-2xl font-bold text-orange-600">{statistics.withDiscrepancy}</p>
-                </div>
-                <AlertTriangle className="h-6 w-6 sm:h-8 sm:w-8 text-orange-600 flex-shrink-0 opacity-50" />
-              </div>
-            </div>
           </div>
         )}
 
@@ -385,7 +307,6 @@ export default function ManuscriptReviewsPage() {
               />
             </div>
 
-            {!showDiscrepancyOnly && (
               <div className="flex flex-col sm:flex-row gap-3">
                 <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setCurrentPage(1); }}>
                   <SelectTrigger className="w-full sm:w-40 text-sm">
@@ -395,19 +316,6 @@ export default function ManuscriptReviewsPage() {
                     <SelectItem value="all">All Status</SelectItem>
                     <SelectItem value="under_review">Under Review</SelectItem>
                     <SelectItem value="reviewed">Reviewed</SelectItem>
-                    <SelectItem value="in_reconciliation">Reconciliation</SelectItem>
-                    <SelectItem value="review_communicated">Review Communicated</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <Select value={discrepancyFilter} onValueChange={(v) => { setDiscrepancyFilter(v); setCurrentPage(1); }}>
-                  <SelectTrigger className="w-full sm:w-40 text-sm">
-                    <SelectValue placeholder="Discrepancies" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All</SelectItem>
-                    <SelectItem value="true">Has Discrepancy</SelectItem>
-                    <SelectItem value="false">No Discrepancy</SelectItem>
                   </SelectContent>
                 </Select>
 
@@ -422,7 +330,6 @@ export default function ManuscriptReviewsPage() {
                   <span className="hidden sm:inline">Refresh</span>
                 </Button>
               </div>
-            )}
           </div>
         </div>
 
@@ -449,22 +356,22 @@ export default function ManuscriptReviewsPage() {
               <table className="min-w-full divide-y divide-rule">
                 <thead className="bg-tint/50">
                   <tr>
-                    <th className="px-4 sm:px-6 py-3 text-left text-xs font-semibold text-ink uppercase tracking-wider">
+                    <th className="px-3 py-3 text-left text-xs font-semibold text-ink uppercase tracking-wider">
                       {renderSortButton('title', 'Manuscript')}
                     </th>
-                    <th className="px-4 sm:px-6 py-3 text-left text-xs font-semibold text-ink uppercase tracking-wider">
+                    <th className="px-3 py-3 text-left text-xs font-semibold text-ink uppercase tracking-wider">
                       Submitter
                     </th>
-                    <th className="px-4 sm:px-6 py-3 text-left text-xs font-semibold text-ink uppercase tracking-wider">
-                      {renderSortButton('progress', 'Progress')}
+                    <th className="px-3 py-3 text-left text-xs font-semibold text-ink uppercase tracking-wider">
+                      {renderSortButton('progress', 'Tally')}
                     </th>
-                    <th className="px-4 sm:px-6 py-3 text-left text-xs font-semibold text-ink uppercase tracking-wider">
+                    <th className="px-3 py-3 text-left text-xs font-semibold text-ink uppercase tracking-wider">
                       Status
                     </th>
-                    <th className="px-4 sm:px-6 py-3 text-left text-xs font-semibold text-ink uppercase tracking-wider">
+                    <th className="px-3 py-3 text-left text-xs font-semibold text-ink uppercase tracking-wider">
                       {renderSortButton('date', 'Updated')}
                     </th>
-                    <th className="px-4 sm:px-6 py-3 text-right text-xs font-semibold text-ink uppercase tracking-wider">
+                    <th className="px-3 py-3 text-right text-xs font-semibold text-ink uppercase tracking-wider">
                       Actions
                     </th>
                   </tr>
@@ -476,21 +383,20 @@ export default function ManuscriptReviewsPage() {
                         <FileText className="mx-auto h-12 w-12 text-ph mb-3" />
                         <h3 className="text-sm font-medium text-ink">No manuscripts found</h3>
                         <p className="mt-1 text-sm text-soft">
-                          {showDiscrepancyOnly 
-                            ? 'No manuscripts with discrepancies found.'
-                            : 'No manuscripts match your current filters.'}
+                          No manuscripts match your current filters.
                         </p>
                       </td>
                     </tr>
                   ) : (
                     manuscripts.map((manuscript) => (
                       <tr key={manuscript._id} className="hover:bg-tint/50 transition-colors">
-                        <td className="px-4 sm:px-6 py-4">
+                        <td className="px-3 py-4">
+                          <div className="text-xs text-soft">{numbers[manuscript._id]}</div>
                           <div className="text-sm font-medium text-ink max-w-xs truncate">
                             {manuscript.title}
                           </div>
                         </td>
-                        <td className="px-4 sm:px-6 py-4">
+                        <td className="px-3 py-4">
                           <div>
                             <div className="text-sm font-medium text-ink">
                               {manuscript.submitter.name}
@@ -500,32 +406,16 @@ export default function ManuscriptReviewsPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 sm:px-6 py-4">
-                          <div className="flex items-center gap-2">
-                            <div className="flex-1 w-24">
-                              <div className="flex items-center gap-1 mb-1">
-                                <span className="text-xs font-medium text-soft">
-                                  {manuscript.completedReviews}/{manuscript.totalReviews}
-                                </span>
-                              </div>
-                              <div className="w-full bg-tint-rule h-2">
-                                <div 
-                                  className="bg-teal h-2 transition-all"
-                                  style={{ 
-                                    width: `${manuscript.totalReviews > 0 ? (manuscript.completedReviews / manuscript.totalReviews) * 100 : 0}%` 
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          </div>
+                        <td className="px-3 py-4">
+                          <Tally tally={manuscript.tally} />
                         </td>
-                        <td className="px-4 sm:px-6 py-4">
-                          {getStatusBadge(manuscript.status, manuscript.hasDiscrepancy)}
+                        <td className="px-3 py-4">
+                          {getStatusBadge(manuscript.status)}
                         </td>
-                        <td className="px-4 sm:px-6 py-4 text-sm text-soft">
+                        <td className="px-3 py-4 text-sm text-soft">
                           {new Date(manuscript.updatedAt).toLocaleDateString()}
                         </td>
-                        <td className="px-4 sm:px-6 py-4 text-right flex items-center justify-end gap-2">
+                        <td className="px-3 py-4 text-right flex items-center justify-end gap-2">
                           <Button
                             onClick={() => handleViewDetails(manuscript._id)}
                             size="sm"
@@ -535,10 +425,10 @@ export default function ManuscriptReviewsPage() {
                             <Eye size={14} className="mr-1" />
                             View
                           </Button>
-                          {manuscript.completedReviews >= 1 && manuscript.status !== 'review_communicated' && (
+                          {manuscript.completedReviews >= 1 && manuscript.status === 'under_review' && (
                             <Button
                               size="sm"
-                              onClick={() => openSendReview(manuscript._id, manuscript.title)}
+                              onClick={() => openSendReview(manuscript)}
                               className="bg-teal hover:bg-teal-deep text-white"
                             >
                               Send Review
@@ -559,9 +449,7 @@ export default function ManuscriptReviewsPage() {
                   <FileText className="mx-auto h-12 w-12 text-ph mb-3" />
                   <h3 className="text-sm font-medium text-ink">No manuscripts found</h3>
                   <p className="mt-1 text-sm text-soft">
-                    {showDiscrepancyOnly 
-                      ? 'No manuscripts with discrepancies found.'
-                      : 'No manuscripts match your current filters.'}
+                    No manuscripts match your current filters.
                   </p>
                 </div>
               ) : (
@@ -570,11 +458,12 @@ export default function ManuscriptReviewsPage() {
                     <div className="space-y-3">
                       {/* Title and Status */}
                       <div>
+                        <p className="text-xs text-soft">{numbers[manuscript._id]}</p>
                         <h3 className="font-medium text-ink text-sm line-clamp-2">
                           {manuscript.title}
                         </h3>
                         <div className="mt-2">
-                          {getStatusBadge(manuscript.status, manuscript.hasDiscrepancy)}
+                          {getStatusBadge(manuscript.status)}
                         </div>
                       </div>
 
@@ -584,23 +473,7 @@ export default function ManuscriptReviewsPage() {
                         <p className="text-soft text-xs truncate">{manuscript.submitter.email}</p>
                       </div>
 
-                      {/* Progress */}
-                      <div>
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs font-medium text-soft">Review Progress</span>
-                          <span className="text-xs font-semibold text-ink">
-                            {manuscript.completedReviews}/{manuscript.totalReviews}
-                          </span>
-                        </div>
-                        <div className="w-full bg-tint-rule h-2">
-                          <div 
-                            className="bg-teal h-2 transition-all"
-                            style={{ 
-                              width: `${manuscript.totalReviews > 0 ? (manuscript.completedReviews / manuscript.totalReviews) * 100 : 0}%` 
-                            }}
-                          />
-                        </div>
-                      </div>
+                      <Tally tally={manuscript.tally} />
 
                       {/* Updated Date and Action */}
                       <div className="flex items-center justify-between pt-2 border-t">
@@ -615,10 +488,10 @@ export default function ManuscriptReviewsPage() {
                         >
                           <Eye size={14} />
                         </Button>
-                        {manuscript.completedReviews >= 1 && manuscript.status !== 'review_communicated' && (
+                        {manuscript.completedReviews >= 1 && manuscript.status === 'under_review' && (
   <Button
     size="sm"
-    onClick={() => openSendReview(manuscript._id, manuscript.title)}
+    onClick={() => openSendReview(manuscript)}
     className="bg-teal hover:bg-teal-deep text-white"
   >
     Send Review

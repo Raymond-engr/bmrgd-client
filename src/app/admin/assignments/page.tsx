@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useAuth } from '@/contexts/AuthContext';
-import { adminReviewApi } from '@/services/api';
+import { adminReviewApi, manuscriptAdminApi } from '@/services/api';
 import {
   Clock,
   AlertTriangle,
@@ -16,7 +16,6 @@ import {
   Filter,
   Search,
   TrendingUp,
-  Award,
   RefreshCw,
 } from 'lucide-react';
 
@@ -45,19 +44,22 @@ interface AdminReviewStats {
 const AdminAssignments: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const [assignments, setAssignments] = useState<AdminReviewAssignment[]>([]);
+  const [numbers, setNumbers] = useState<Record<string, string>>({});
   const [statistics, setStatistics] = useState<AdminReviewStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<'all' | 'pending' | 'overdue' | 'reconciliation'>('all');
+  const [filter, setFilter] = useState<'all' | 'pending' | 'overdue'>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [assignmentsData, statsData] = await Promise.all([
+      const [assignmentsData, statsData, numbersById] = await Promise.all([
         adminReviewApi.getAdminAssignments(),
         adminReviewApi.getAdminStatistics(),
+        manuscriptAdminApi.getManuscriptNumbers(),
       ]);
+      setNumbers(numbersById);
       
       setAssignments(assignmentsData.data || []);
       setStatistics(statsData.data.statistics || null);
@@ -114,10 +116,9 @@ const AdminAssignments: React.FC = () => {
     }
   };
 
-  const getPriorityLevel = (dueDate: string, reviewType: string) => {
+  const getPriorityLevel = (dueDate: string) => {
     const days = Math.ceil((new Date(dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
     
-    if (reviewType === 'reconciliation') return 'high';
     if (days < 0) return 'overdue';
     if (days <= 2) return 'high';
     if (days <= 7) return 'medium';
@@ -129,13 +130,14 @@ const AdminAssignments: React.FC = () => {
       case 'overdue': return 'border-l-red-500 bg-red-50';
       case 'high': return 'border-l-orange-500 bg-orange-50';
       case 'medium': return 'border-l-yellow-500 bg-yellow-50';
-      case 'reconciliation': return 'border-l-teal bg-tint';
       default: return 'border-l-green-500 bg-green-50';
     }
   };
 
   const filteredAssignments = assignments.filter(assignment => {
-    const matchesSearch = assignment.manuscript.title.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = `${numbers[assignment.manuscript._id] ?? ''} ${assignment.manuscript.title}`
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase());
     
     if (!matchesSearch) return false;
     
@@ -144,8 +146,6 @@ const AdminAssignments: React.FC = () => {
         return assignment.status === 'in_progress';
       case 'overdue':
         return new Date(assignment.dueDate) < new Date() && assignment.status !== 'completed';
-      case 'reconciliation':
-        return assignment.reviewType === 'reconciliation';
       default:
         return true;
     }
@@ -266,10 +266,10 @@ const AdminAssignments: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Filter className="w-5 h-5 text-soft flex-shrink-0" />
                   <div className="flex flex-wrap gap-2">
-                    {['all', 'pending', 'overdue', 'reconciliation'].map((filterOption) => (
+                    {['all', 'pending', 'overdue'].map((filterOption) => (
                       <button
                         key={filterOption}
-                        onClick={() => setFilter(filterOption as 'all' | 'pending' | 'overdue' | 'reconciliation')}
+                        onClick={() => setFilter(filterOption as 'all' | 'pending' | 'overdue')}
                         className={`px-3 py-1 text-xs md:text-sm font-medium transition-colors ${
                           filter === filterOption
                             ? 'bg-teal text-white'
@@ -311,7 +311,7 @@ const AdminAssignments: React.FC = () => {
           ) : (
             <div className="space-y-4">
               {filteredAssignments.map((assignment) => {
-                const priority = getPriorityLevel(assignment.dueDate, assignment.reviewType);
+                const priority = getPriorityLevel(assignment.dueDate);
                 const daysUntilDue = Math.ceil((new Date(assignment.dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
                 
                 return (
@@ -324,6 +324,7 @@ const AdminAssignments: React.FC = () => {
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-3">
                             <div className="flex-1 min-w-0">
+                              <p className="text-xs text-soft">{numbers[assignment.manuscript._id]}</p>
                               <h3 className="text-base md:text-lg font-semibold text-ink mb-1 break-words">
                                 {assignment.manuscript.title}
                               </h3>
@@ -335,12 +336,6 @@ const AdminAssignments: React.FC = () => {
                               </div>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
-                              {assignment.reviewType === 'reconciliation' && (
-                                <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium bg-tint text-teal-deep">
-                                  <Award className="w-3 h-3 mr-1" />
-                                  Reconciliation
-                                </span>
-                              )}
                               {getStatusBadge(assignment.status, assignment.dueDate)}
                             </div>
                           </div>

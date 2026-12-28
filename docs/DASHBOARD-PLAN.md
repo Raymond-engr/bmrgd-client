@@ -35,10 +35,10 @@ top of the script) and no real email: each message is printed instead. Then
 | 2 Manuscripts | `admin/manuscripts` | `getManuscripts`, `searchManuscripts`, `editManuscript`, `editRevisedManuscript`, `assignReviewer`, `reassign*`, `getEligible*`, `assignFaculty` | Number, type, three reviewers, several at once, conflict notes, blind copy, `confirmNoNames`, revisions waiting for a copy | Yes |
 | 2 | `admin/manuscripts/[id]` | `getManuscriptById` | Number, type, phone, signed-in downloads, payment status | Yes |
 | 2 | `admin/dashboard` | `getStatistics` | Hide reconciliation cards | Yes |
-| 3 Reviews | `admin/reviews`, `admin/reviews/[id]` | `manuscriptReviewApi.*`, `sendReviewToAuthor` | Tally; no reconciliation; shared detail component | |
-| 3 | `admin/decisions`, `admin/decisions/[id]` | `getManuscriptsForDecision`, `updateManuscriptStatus`, `getReviewDetails` | Tally; same shared component | |
-| 3 | `admin/assignments`, `admin/assignments/[id]` | `adminReviewApi.*` | Number; hide reconciliation | |
-| 3 | `admin/override-decision` | `overrideStatus`, `searchManuscripts` | Reason required | |
+| 3 Reviews | `admin/reviews`, `admin/reviews/[id]` | `manuscriptReviewApi.*`, `sendReviewToAuthor` | Tally; no reconciliation; shared detail component | Yes |
+| 3 | `admin/decisions`, `admin/decisions/[id]` | `getManuscriptsForDecision`, `updateManuscriptStatus`, `getReviewDetails` | Tally; same shared component | Yes |
+| 3 | `admin/assignments`, `admin/assignments/[id]` | `adminReviewApi.*` | Number; hide reconciliation | Yes |
+| 3 | `admin/override-decision` | `overrideStatus`, `searchManuscripts` | Reason required | Yes |
 | 4 Publishing | `admin/articles/publication` | `publishArticle`, `getPendingPublications`, new `getServices`, new `updatePayment` | Multipart with final PDF, pages fields, service switches, fee control, no volume yet | |
 | 4 | `admin/articles/publication/manual` | `createManualArticle` | Services that are off are refused | |
 | 4 | `admin/articles/volume`, `issues`; `admin/email-campaign`, `jobs` | `volumeApi`, `issueApi`, `emailCampaignApi`, `failedJobsApi` | Check only | |
@@ -55,11 +55,14 @@ top of the script) and no real email: each message is printed instead. Then
 - Connect any public page still on sample data, and turn sample data off by default.
 - Update `../bmrgd-kit/client-docs` and list what is still open.
 
-## To check in the final walk-through
-- The "Waiting for a copy without names" label and the revised copy upload. They need a full review round first.
-
 ## Found in the backend (not changed from here)
 
 - Fixed and merged 2026-12-28 in bmrgd-server: the upgraded packages (agenda 6, zod 4, mongodb 8 and others).
 - `npm test` there now wants MongoDB 8.3 and will download about 880 MB, unless `MONGOMS_SYSTEM_BINARY` points at
   an installed `mongod`.
+- **A revision asked for from Final Decisions or Override cannot be uploaded.** `minor_revision` and `major_revision`
+  answer 400 "not currently open for revision". Only Send Review with revision works. Tried on 2026-12-28.
+- Send Review is accepted on an approved or rejected paper and replaces the decision. The dashboard hides the button.
+- Review details leave out reviewer ids, so All Reviews takes them from the list.
+- The review list and the editors' own assignments leave out `manuscriptNumber`; the dashboard looks it up.
+- The manuscripts list leaves out `revisedFrom`; the dashboard knows a revision by its `-R1` number.

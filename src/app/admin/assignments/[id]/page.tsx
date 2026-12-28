@@ -7,7 +7,7 @@ import { ArrowLeft, Eye, Clock, AlertCircle, Save, Send, FileText, Award } from 
 import { toast } from "sonner";
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useAuth } from '@/contexts/AuthContext';
-import { adminReviewApi } from '@/services/api';
+import { adminReviewApi, manuscriptAdminApi } from '@/services/api';
 import type { ReviewScores } from '@/services/api';
 import ManuscriptDiscrepancyAlert from '@/components/reviewers/DiscrepancyAlert';
 
@@ -133,6 +133,8 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
   const isSaveDisabled = !anyFieldFilled;
   const isSubmitDisabled = !(allScoresEntered && commentsForAuthor.trim() !== '' && confidentialComments.trim() !== '' && reviewDecision !== '');
 
+  const [number, setNumber] = useState<string>();
+
   useEffect(() => {
     const fetchReviewData = async () => {
       if (!reviewId || !isAuthenticated) return;
@@ -144,6 +146,11 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
         if (response.success) {
           const review = response.data as ManuscriptReviewDetails;
           setReviewData(review);
+          // The review endpoint leaves the number out
+          manuscriptAdminApi
+            .getManuscriptById(review.manuscript._id)
+            .then((record) => setNumber(record.data.manuscriptNumber))
+            .catch(() => {});
 
           // Check if reconciliation review
         if (review.reviewType === 'reconciliation') {
@@ -504,6 +511,7 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
             <h2 className="text-lg md:text-xl font-bold text-teal mb-4 border-b pb-2">Manuscript Details</h2>
             
             <div className="mb-6">
+              <p className="text-sm text-soft">{number}</p>
               <h3 className="text-base md:text-lg font-semibold text-ink mb-2">{reviewData.manuscript.title}</h3>
             </div>
 

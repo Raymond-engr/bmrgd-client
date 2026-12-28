@@ -19,7 +19,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { manuscriptAdminApi, type Manuscript } from '@/services/api';
+import { Tally } from '@/components/admin/Tally';
+import { getErrorMessage, manuscriptAdminApi, type DecisionManuscript } from '@/services/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
@@ -27,29 +28,21 @@ import { useRouter } from 'next/navigation';
 export default function DecisionsPage() {
   const { isAuthenticated } = useAuth();
   const router = useRouter();
-  const [manuscripts, setManuscripts] = useState<Manuscript[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [manuscripts, setManuscripts] = useState<DecisionManuscript[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [selectedManuscript, setSelectedManuscript] = useState<Manuscript | null>(null);
+  const [selectedManuscript, setSelectedManuscript] = useState<DecisionManuscript | null>(null);
   const [showDecisionDialog, setShowDecisionDialog] = useState(false);
   const [decision, setDecision] = useState<string>('');
   const [feedback, setFeedback] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const limit = 10;
-
   const loadManuscripts = useCallback(async () => {
   try {
     setIsLoading(true);
     setLoadError(false);
-    const response = await manuscriptAdminApi.getManuscriptsForDecision({
-      page: currentPage,
-      limit,
-    });
+    const response = await manuscriptAdminApi.getManuscriptsForDecision();
     setManuscripts(response.data);
-    setTotalPages(response.totalPages);
   } catch (error) {
     console.error('Failed to load manuscripts:', error);
     toast.error('Failed to load manuscripts for decision');
@@ -57,7 +50,7 @@ export default function DecisionsPage() {
   } finally {
     setIsLoading(false);
   }
-}, [currentPage]);
+}, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -66,9 +59,9 @@ export default function DecisionsPage() {
       }
     });
     return () => clearTimeout(timer);
-  }, [isAuthenticated, currentPage, loadManuscripts]);
+  }, [isAuthenticated, loadManuscripts]);
 
-  const handleDecisionClick = (manuscript: Manuscript, status: string) => {
+  const handleDecisionClick = (manuscript: DecisionManuscript, status: string) => {
     setSelectedManuscript(manuscript);
     setDecision(status);
     setFeedback('');
@@ -92,7 +85,7 @@ export default function DecisionsPage() {
       loadManuscripts();
     } catch (error) {
       console.error('Failed to submit decision:', error);
-      toast.error('Failed to submit decision');
+      toast.error(getErrorMessage(error, 'Failed to submit decision'));
     } finally {
       setIsSubmitting(false);
     }
@@ -145,6 +138,9 @@ export default function DecisionsPage() {
                   Manuscript
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-soft uppercase">
+                  Tally
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-soft uppercase">
                   Status
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-soft uppercase">
@@ -167,18 +163,22 @@ export default function DecisionsPage() {
                 manuscripts.map((manuscript) => (
                   <tr key={manuscript._id} className="hover:bg-tint/50">
                     <td className="px-6 py-4">
+                      <div className="text-xs text-soft">{manuscript.manuscriptNumber}</div>
                       <div className="text-sm font-medium text-ink max-w-xs truncate">
                         {manuscript.title}
                       </div>
-                      {manuscript.revisedPdfFile && (
+                      {(manuscript.revisedFrom || manuscript.revisedPdfFile) && (
                         <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium bg-tint text-teal-deep mt-1">
                           Revised
                         </span>
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
+                      <Tally tally={manuscript.tally} />
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
                       <span className="px-2 inline-flex text-xs leading-5 font-semibold bg-blue-100 text-blue-800">
-                        Ready for Decision
+                        {manuscript.status === 'review_communicated' ? 'Review sent to author' : 'Ready for Decision'}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right text-sm font-medium">
@@ -241,15 +241,17 @@ export default function DecisionsPage() {
               <div key={manuscript._id} className="p-4">
                 <div className="space-y-3">
                   <div>
+                    <p className="text-xs text-soft">{manuscript.manuscriptNumber}</p>
                     <h3 className="font-medium text-ink text-sm line-clamp-2">
                       {manuscript.title}
                     </h3>
-                    {manuscript.revisedPdfFile && (
+                    {(manuscript.revisedFrom || manuscript.revisedPdfFile) && (
                       <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium bg-tint text-teal-deep mt-2">
                         Revised
                       </span>
                     )}
                   </div>
+                  <Tally tally={manuscript.tally} />
                   <div className="flex gap-2 pt-2 border-t">
                     <Button
                       size="sm"
@@ -292,33 +294,6 @@ export default function DecisionsPage() {
             ))
           )}
         </div>
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="text-sm text-ink order-2 sm:order-1">
-              Page {currentPage} of {totalPages}
-            </div>
-            <div className="flex gap-2 order-1 sm:order-2 w-full sm:w-auto">
-              <Button
-                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                disabled={currentPage === 1}
-                variant="outline"
-                className="flex-1 sm:flex-none"
-              >
-                Previous
-              </Button>
-              <Button
-                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                disabled={currentPage === totalPages}
-                variant="outline"
-                className="flex-1 sm:flex-none"
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Decision Dialog */}

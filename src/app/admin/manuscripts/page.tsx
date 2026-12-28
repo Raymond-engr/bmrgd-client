@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense, useCallback } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { NoNamesCheck, ReviewerPicker } from '@/components/admin/ReviewerPicker';
-import { canAssign, needsNoNames, waitingForCopy } from '@/lib/assignment';
+import { canAssign, needsNoNames, waitingForCopy, isRevision } from '@/lib/assignment';
 import { manuscriptAdminApi, type Manuscript, type ExistingReviewForReassignment, type EligibleReviewer, getErrorMessage } from '@/services/api';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { articleTypeLabel, REVIEWER_COUNT } from '@/lib/journal';
@@ -952,7 +952,7 @@ useEffect(() => {
 
                                   {!manuscript.revisedPdfFile && (
                                     <DropdownMenuItem onSelect={() => handleEditManuscriptClick(manuscript)}>
-                                      <FileText className="h-4 w-4 mr-2" /> {manuscript.originPdfFile ? 'Replace copy without names' : 'Upload copy without names'}
+                                      <FileText className="h-4 w-4 mr-2" /> {manuscript.originPdfFile ? 'Replace copy without names' : isRevision(manuscript) ? 'Upload revised copy without names' : 'Upload copy without names'}
                                     </DropdownMenuItem>
                                   )}
 

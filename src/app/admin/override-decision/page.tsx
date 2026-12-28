@@ -12,7 +12,7 @@ import {
   Info,
   ChevronRight
 } from 'lucide-react';
-import { manuscriptAdminApi, type Manuscript } from '@/services/api';
+import { getErrorMessage, manuscriptAdminApi, type Manuscript } from '@/services/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import {
@@ -41,15 +41,15 @@ const STATUS_FLOW = {
   },
   under_review: {
     label: "Under Review",
-    next: ["approved", "rejected", "minor_revision", "major_revision", "in_reconciliation"],
+    next: ["review_communicated", "approved", "rejected", "minor_revision", "major_revision"],
     color: "yellow",
     description: "Being reviewed by assigned reviewers"
   },
-  in_reconciliation: {
-    label: "In Reconciliation",
-    next: ["approved", "rejected", "minor_revision", "major_revision"],
+  review_communicated: {
+    label: "Review Sent",
+    next: ["revised", "approved", "rejected"],
     color: "teal",
-    description: "Conflicting reviews - needs reconciliation"
+    description: "The author has been sent the reviews"
   },
   minor_revision: {
     label: "Minor Revision",
@@ -71,15 +71,9 @@ const STATUS_FLOW = {
   },
   approved: {
     label: "Approved",
-    next: ["published"],
-    color: "green",
-    description: "Approved for publication"
-  },
-  published: {
-    label: "Published",
     next: [],
     color: "green",
-    description: "Published - end state"
+    description: "Approved for publication"
   },
   rejected: {
     label: "Rejected",
@@ -170,7 +164,7 @@ export default function OverrideDecisionPage() {
       }
     } catch (error) {
       console.error('Override failed:', error);
-      toast.error('Failed to override status');
+      toast.error(getErrorMessage(error, 'Failed to override status'));
     } finally {
       setIsOverriding(false);
     }
@@ -265,7 +259,7 @@ export default function OverrideDecisionPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ph" />
             <Input
               type="text"
-              placeholder="Search by manuscript title, author name, or email..."
+              placeholder="Search by number, title, author name or email..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 pr-4 py-3 w-full"
@@ -282,6 +276,7 @@ export default function OverrideDecisionPage() {
                 <div key={manuscript._id} className="p-4 hover:bg-tint/50">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
+                      <p className="text-xs text-soft">{manuscript.manuscriptNumber}</p>
                       <h3 className="font-medium text-ink truncate">{manuscript.title}</h3>
                       <p className="text-sm text-soft mt-1">
                         by {manuscript.submitter.name} ({manuscript.submitter.email})
@@ -332,6 +327,7 @@ export default function OverrideDecisionPage() {
               <div className="py-4 space-y-6">
                 {/* Manuscript Info */}
                 <div className="p-4 bg-tint/50 border">
+                  <p className="text-xs text-soft">{selectedManuscript.manuscriptNumber}</p>
                   <h4 className="font-medium text-ink mb-2">{selectedManuscript.title}</h4>
                   <p className="text-sm text-soft">
                     Author: {selectedManuscript.submitter.name}
