@@ -4,13 +4,11 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ReviewerLayout } from '@/components/reviewers/ReviewerLayout';
 import { useAuth } from '@/contexts/AuthContext';
-import { manuscriptReviewerApi } from '@/services/api';
-import type { ManuscriptReviewWithDetails } from '@/services/api';
+import { getErrorMessage, manuscriptReviewerApi } from '@/services/api';
+import type { ReviewerAssignment } from '@/services/api';
 import {
   CheckCircle,
-  FileText,
   Calendar,
-  Award,
   Eye,
   Search,
   Filter,
@@ -23,27 +21,27 @@ import {
 
 const CompletedReviews: React.FC = () => {
   const { isAuthenticated } = useAuth();
-  const [completedReviews, setCompletedReviews] = useState<ManuscriptReviewWithDetails[]>([]);
+  const [completedReviews, setCompletedReviews] = useState<ReviewerAssignment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<'recent' | 'score' | 'title'>('recent');
-  const [filterType, setFilterType] = useState<'all' | 'human' | 'reconciliation'>('all');
 
   const fetchCompletedReviews = async () => {
     try {
       setLoading(true);
+      setError(null);
       const response = await manuscriptReviewerApi.getReviewerAssignments();
       const allAssignments = response.data || [];
       
       const completed = allAssignments.filter(
-        (assignment: ManuscriptReviewWithDetails) => assignment.status === 'completed'
+        (assignment) => assignment.status === 'completed'
       );
       
       setCompletedReviews(completed);
     } catch (err: unknown) {
       console.error('Error fetching completed reviews:', err);
-      setError('Failed to load completed reviews. Please try again.');
+      setError(getErrorMessage(err, 'Failed to load completed reviews. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -72,7 +70,7 @@ const CompletedReviews: React.FC = () => {
     return 'Needs Improvement';
   };
 
-  const sortReviews = (reviews: ManuscriptReviewWithDetails[]) => {
+  const sortReviews = (reviews: ReviewerAssignment[]) => {
     switch (sortBy) {
       case 'recent':
         return [...reviews].sort((a, b) => new Date(b.completedAt!).getTime() - new Date(a.completedAt!).getTime());
@@ -86,18 +84,10 @@ const CompletedReviews: React.FC = () => {
   };
 
   const filteredAndSortedReviews = sortReviews(
-    completedReviews.filter(review => {
-      const matchesSearch = review.manuscript.title.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesFilter = filterType === 'all' || review.reviewType === filterType;
-      return matchesSearch && matchesFilter;
-    })
+    completedReviews.filter(review =>
+      review.manuscript.title.toLowerCase().includes(searchTerm.toLowerCase())
+    )
   );
-
-  const getReviewTypeStats = () => {
-    const human = completedReviews.filter((r: ManuscriptReviewWithDetails) => r.reviewType === 'human').length;
-    const reconciliation = completedReviews.filter((r: ManuscriptReviewWithDetails) => r.reviewType === 'reconciliation').length;
-    return { human, reconciliation };
-  };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -140,8 +130,6 @@ const CompletedReviews: React.FC = () => {
     );
   }
 
-  const reviewTypeStats = getReviewTypeStats();
-
   return (
     <ReviewerLayout>
       <div className="min-h-screen bg-tint p-4 md:p-6">
@@ -177,29 +165,6 @@ const CompletedReviews: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white p-4 md:p-6 transition-shadow">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs md:text-sm font-medium text-soft">Regular Reviews</p>
-                  <p className="text-xl md:text-2xl font-bold text-teal">{reviewTypeStats.human}</p>
-                </div>
-                <div className="bg-tint p-2 md:p-3">
-                  <FileText className="w-5 h-5 md:w-6 md:h-6 text-teal" />
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white p-4 md:p-6 transition-shadow">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs md:text-sm font-medium text-soft">Reconciliation Reviews</p>
-                  <p className="text-xl md:text-2xl font-bold text-teal">{reviewTypeStats.reconciliation}</p>
-                </div>
-                <div className="bg-tint p-2 md:p-3">
-                  <Award className="w-5 h-5 md:w-6 md:h-6 text-teal" />
-                </div>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -221,21 +186,6 @@ const CompletedReviews: React.FC = () => {
                   </select>
                 </div>
                 
-                <div className="flex flex-wrap gap-2">
-                  {['all', 'human', 'reconciliation'].map((type) => (
-                    <button
-                      key={type}
-                      onClick={() => setFilterType(type as 'all' | 'human' | 'reconciliation')}
-                      className={`px-3 py-1 text-xs md:text-sm font-medium transition-colors ${
-                        filterType === type
-                          ? 'bg-teal text-white'
-                          : 'bg-tint text-ink hover:bg-tint-rule'
-                      }`}
-                    >
-                      {type === 'all' ? 'All Types' : type.charAt(0).toUpperCase() + type.slice(1)}
-                    </button>
-                  ))}
-                </div>
               </div>
 
               <div className="relative w-full lg:w-auto">
@@ -259,8 +209,8 @@ const CompletedReviews: React.FC = () => {
               <CheckCircle className="w-12 h-12 md:w-16 md:h-16 text-dash mx-auto mb-4" />
               <h3 className="text-base md:text-lg font-medium text-ink mb-2">No completed reviews found</h3>
               <p className="text-sm md:text-base text-soft">
-                {searchTerm || filterType !== 'all' 
-                  ? 'Try adjusting your search or filter criteria' 
+                {searchTerm
+                  ? 'Try adjusting your search' 
                   : 'You haven\'t completed any reviews yet'}
               </p>
             </div>
@@ -288,12 +238,6 @@ const CompletedReviews: React.FC = () => {
                           </div>
                           
                           <div className="flex flex-wrap items-center gap-2">
-                            {review.reviewType === 'reconciliation' && (
-                              <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium bg-tint text-teal-deep">
-                                <Award className="w-3 h-3 mr-1" />
-                                Reconciliation
-                              </span>
-                            )}
                             <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium bg-green-100 text-green-800">
                               <CheckCircle className="w-3 h-3 mr-1" />
                               Completed

@@ -513,6 +513,64 @@ export interface ManuscriptReviewWithDetails {
   updatedAt: string;
 }
 
+/**
+ * What the reviewer routes send of a paper. Nothing names the author, and the
+ * paper's number is not sent.
+ */
+export interface ReviewerPaper {
+  _id: string;
+  title: string;
+  abstract: string;
+  keywords: string[];
+  pdfFile: string;
+  /** Only for a file revised in place, once the editor's copy is up. */
+  revisedPdfFile?: string;
+  revisionType?: "minor" | "major";
+  revisedFrom?: string;
+}
+
+interface ReviewerReviewFields {
+  _id: string;
+  reviewType: "human" | "reconciliation";
+  scores: ReviewScores;
+  totalScore: number;
+  comments?: {
+    commentsForAuthor?: string;
+    confidentialCommentsToEditor?: string;
+  };
+  reviewDecision?: string;
+  status: "in_progress" | "completed" | "overdue";
+  dueDate: string;
+  completedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One review with its paper. */
+export interface ReviewerReview extends ReviewerReviewFields {
+  manuscript: ReviewerPaper;
+}
+
+/** A row of the reviewer's list. */
+export interface ReviewerAssignment extends ReviewerReviewFields {
+  manuscript: {
+    _id: string;
+    title: string;
+    status: string;
+    createdAt: string;
+  };
+}
+
+/** As saved or submitted: the paper is only its id. */
+export interface ReviewerSavedReview extends ReviewerReviewFields {
+  manuscript: string;
+}
+
+export type ReviewerPreviousReview = Pick<
+  ReviewerReviewFields,
+  "scores" | "totalScore" | "comments" | "reviewDecision" | "completedAt"
+>;
+
 export interface ReviewerDashboardData {
   reviewer: {
     name: string;
@@ -525,42 +583,17 @@ export interface ReviewerDashboardData {
     inProgress: number;
     overdue: number;
   };
-  assignedReviews: Array<{
-    _id: string;
-    title: string;
-    status: string;
-    submitter: {
-      name: string;
-      email: string;
-    };
-  }>;
-  completedReviews: ManuscriptReviewWithDetails[];
-  inProgressReviews: ManuscriptReviewWithDetails[];
-  overdueReviews: ManuscriptReviewWithDetails[];
 }
 
 export interface ReviewerAssignmentsResponse {
   success: boolean;
   count: number;
-  data: ManuscriptReviewWithDetails[];
-}
-
-export interface ReviewerStatisticsResponse {
-  success: boolean;
-  data: {
-    statistics: {
-      totalAssigned: number;
-      completed: number;
-      pending: number;
-      overdue: number;
-    };
-    recentActivity: ManuscriptReviewWithDetails[];
-  };
+  data: ReviewerAssignment[];
 }
 
 export interface ReviewByIdResponse {
   success: boolean;
-  data: ManuscriptReviewWithDetails;
+  data: ReviewerReview;
 }
 
 export interface SubmitReviewRequest {
@@ -1940,17 +1973,6 @@ export const manuscriptReviewerApi = {
     }
   },
 
-  // Get reviewer statistics
-  getReviewerStatistics: async (): Promise<ReviewerStatisticsResponse> => {
-    try {
-      const response = await api.get("/reviewsys/statistics");
-      return response.data;
-    } catch (error) {
-      console.error("Error fetching reviewer statistics:", error);
-      throw error;
-    }
-  },
-
   // Get review by ID
   getReviewById: async (reviewId: string): Promise<ReviewByIdResponse> => {
     try {
@@ -1969,7 +1991,7 @@ export const manuscriptReviewerApi = {
   ): Promise<{
     success: boolean;
     message: string;
-    data: ManuscriptReviewWithDetails;
+    data: ReviewerSavedReview;
   }> => {
     try {
       const response = await api.post(
@@ -1990,7 +2012,7 @@ export const manuscriptReviewerApi = {
   ): Promise<{
     success: boolean;
     message: string;
-    data: ManuscriptReviewWithDetails;
+    data: ReviewerSavedReview;
   }> => {
     try {
       const response = await api.patch(
@@ -2009,8 +2031,8 @@ export const manuscriptReviewerApi = {
   ): Promise<{
     success: boolean;
     data: {
-      review: ManuscriptReviewWithDetails;
-      previousReview?: ReviewDetail;
+      review: ReviewerReview;
+      previousReview: ReviewerPreviousReview | null;
       isRevised: boolean;
       revisionType?: string;
     };
@@ -2029,9 +2051,8 @@ export const manuscriptReviewerApi = {
   ): Promise<{
     success: boolean;
     data: {
-      review: ManuscriptReviewWithDetails;
+      review: ReviewerReview;
       conflictingReviews: Array<{
-        reviewerId: string;
         reviewerName: string;
         reviewDecision: string;
         totalScore: number;

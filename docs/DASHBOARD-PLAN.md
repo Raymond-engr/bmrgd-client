@@ -46,9 +46,9 @@ top of the script) and no real email: each message is printed instead. Then
 | 4 | `next.config.ts` | | Local image addresses in development only | Yes |
 | 5 Author | `author/dashboard`, `dashboard/[manuscriptId]` | `authorPortalApi.getDashboard`, `getManuscriptDetails`, `submitPostReviewRevision` | Number, type, payment status, `.doc/.docx` only | Yes |
 | 5 | `author/co-authors` | `getCoAuthors`, `updateCoAuthor` | Check only | Yes |
-| 6 Reviewer | `reviewer/dashboard`, `assignments`, `completed` | `getReviewerDashboard`, `getReviewerAssignments`, `getReviewerStatistics` | No author names; number not sent; hide reconciliation | |
-| 6 | `reviewer/assignments/[id]` | `getReviewById`, `submitReview`, `saveReviewProgress` | Fewer paper fields; revised file may be absent | |
-| 6 | `reviewer/review-guideline`, `admin/review-guideline` | | Share one component | |
+| 6 Reviewer | `reviewer/dashboard`, `assignments`, `completed` | `getReviewerDashboard`, `getReviewerAssignments` | No author names; number not sent; hide reconciliation; counts come from the list | Yes |
+| 6 | `reviewer/assignments/[id]` | `getReviewById`, `submitReview`, `saveReviewProgress` | Fewer paper fields; a revision's `pdfFile` is the revised file; no saving once overdue | Yes |
+| 6 | `reviewer/review-guideline`, `admin/review-guideline` | | Share one component | Yes |
 
 ## After the last group
 - Walk the whole path in the browser: submit, upload the blind copy, assign three reviewers, send three reviews,
@@ -72,5 +72,15 @@ top of the script) and no real email: each message is printed instead. Then
   list, up to 1000 papers.
 - A manual upload keeps a comma-separated keywords string as one keyword and drops a single co-author sent as
   `coAuthorIds`. The page sends `keywords[]` and `coAuthorIds[]`.
-- Fixed 2026-12-28 on bmrgd-server branch `fix/co-author-ownership`, not yet pushed or merged: any signed-in author
-  could read another paper's co-authors and complete an unfinished one.
+- Fixed and merged 2026-12-28 (PR #3): any signed-in author could read another paper's co-authors and complete an
+  unfinished one.
+- Fixed 2026-12-28 on bmrgd-server branch `fix/reviewer-dashboard-names`, not yet pushed or merged:
+  `GET /reviewer/dashboard` sent reviewers the submitter's name and email and the original file name. Merge it before
+  any real reviewer signs in.
+- Open: an uploaded Word file is kept as it is, so its document properties can still name the author. This applies to
+  the copy without names, and to the author's own file when a paper is assigned on `confirmNoNames` alone.
+- Open: completing a co-author after a paper is approved does not add them to the article waiting for publication
+  (found by reading the code, not tested).
+- Open: `GET /reviewsys/statistics` stops counting a review as overdue once it is marked overdue (six weeks past the
+  due date). The assignments page counts from the list instead.
+- Open: `save-progress` answers 404 for a review marked overdue, though it can still be submitted. The page hides Save.

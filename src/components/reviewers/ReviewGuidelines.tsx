@@ -189,8 +189,7 @@ export function ReviewGuidelines() {
                     <h2 className="text-xl md:text-2xl font-bold text-ink mb-4 border-b-2 border-teal pb-2">Review Timeline</h2>
                     <div className="bg-blue-50 border-l-4 border-blue-500 p-4">
                         <p className="text-sm md:text-base text-blue-800">
-                            <strong>Standard Review Period:</strong> 3 weeks from assignment<br />
-                            <strong>Reconciliation Review:</strong> 3 weeks from assignment<br /><br />
+                            <strong>Standard Review Period:</strong> 3 weeks from assignment<br /><br />
                             Please contact the editor if you need an extension or are unable to complete the review.
                         </p>
                     </div>

@@ -4,7 +4,8 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ReviewerLayout } from '@/components/reviewers/ReviewerLayout';
 import { useAuth } from '@/contexts/AuthContext';
-import { manuscriptReviewerApi } from '@/services/api';
+import { getErrorMessage, manuscriptReviewerApi } from '@/services/api';
+import type { ReviewerAssignment } from '@/services/api';
 import {
   Clock,
   AlertTriangle,
@@ -16,54 +17,29 @@ import {
   Filter,
   Search,
   TrendingUp,
-  Award,
   RefreshCw,
 } from 'lucide-react';
 
-interface ReviewAssignment {
-  _id: string;
-  manuscript: {
-    _id: string;
-    title: string;
-    status: string;
-    createdAt: string;
-  };
-  reviewType: 'human' | 'reconciliation';
-  status: 'in_progress' | 'completed' | 'overdue';
-  dueDate: string;
-  completedAt?: string;
-  totalScore: number;
-}
-
-interface ReviewerStats {
-  totalAssigned: number;
-  completed: number;
-  pending: number;
-  overdue: number;
-}
+const isPastDue = (assignment: ReviewerAssignment) =>
+  assignment.status !== 'completed' && new Date(assignment.dueDate) < new Date();
 
 const ReviewerAssignments: React.FC = () => {
   const { isAuthenticated } = useAuth();
-  const [assignments, setAssignments] = useState<ReviewAssignment[]>([]);
-  const [statistics, setStatistics] = useState<ReviewerStats | null>(null);
+  const [assignments, setAssignments] = useState<ReviewerAssignment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<'all' | 'pending' | 'overdue' | 'reconciliation'>('all');
+  const [filter, setFilter] = useState<'all' | 'pending' | 'overdue'>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [assignmentsData, statsData] = await Promise.all([
-        manuscriptReviewerApi.getReviewerAssignments(),
-        manuscriptReviewerApi.getReviewerStatistics(),
-      ]);
-      
-      setAssignments(assignmentsData.data || []);
-      setStatistics(statsData.data.statistics || null);
+      setError(null);
+      const response = await manuscriptReviewerApi.getReviewerAssignments();
+      setAssignments(response.data || []);
     } catch (err: unknown) {
       console.error('Error fetching data:', err);
-      setError('Failed to load assignments. Please try again.');
+      setError(getErrorMessage(err, 'Failed to load assignments. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -114,11 +90,11 @@ const ReviewerAssignments: React.FC = () => {
     }
   };
 
-  const getPriorityLevel = (dueDate: string, reviewType: string) => {
-    const days = Math.ceil((new Date(dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
-    
-    if (reviewType === 'reconciliation') return 'high';
-    if (days < 0) return 'overdue';
+  const getPriorityLevel = (assignment: ReviewerAssignment) => {
+    if (assignment.status === 'completed') return 'low';
+    const days = Math.ceil((new Date(assignment.dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+
+    if (isPastDue(assignment)) return 'overdue';
     if (days <= 2) return 'high';
     if (days <= 7) return 'medium';
     return 'low';
@@ -129,23 +105,31 @@ const ReviewerAssignments: React.FC = () => {
       case 'overdue': return 'border-l-red-500 bg-red-50';
       case 'high': return 'border-l-orange-500 bg-orange-50';
       case 'medium': return 'border-l-yellow-500 bg-yellow-50';
-      case 'reconciliation': return 'border-l-teal bg-tint';
       default: return 'border-l-green-500 bg-green-50';
     }
   };
 
+  const isPending = (assignment: ReviewerAssignment) =>
+    assignment.status !== 'completed' && !isPastDue(assignment);
+
+  // Counted here because the statistics route leaves out reviews marked overdue
+  const statistics = {
+    totalAssigned: assignments.length,
+    completed: assignments.filter((a) => a.status === 'completed').length,
+    pending: assignments.filter(isPending).length,
+    overdue: assignments.filter(isPastDue).length,
+  };
+
   const filteredAssignments = assignments.filter(assignment => {
     const matchesSearch = assignment.manuscript.title.toLowerCase().includes(searchTerm.toLowerCase());
-    
+
     if (!matchesSearch) return false;
-    
+
     switch (filter) {
       case 'pending':
-        return assignment.status === 'in_progress';
+        return isPending(assignment);
       case 'overdue':
-        return new Date(assignment.dueDate) < new Date() && assignment.status !== 'completed';
-      case 'reconciliation':
-        return assignment.reviewType === 'reconciliation';
+        return isPastDue(assignment);
       default:
         return true;
     }
@@ -204,8 +188,7 @@ const ReviewerAssignments: React.FC = () => {
         </div>
 
         {/* Statistics Cards */}
-        {statistics && (
-          <div className="max-w-7xl mx-auto mb-6 md:mb-8">
+        <div className="max-w-7xl mx-auto mb-6 md:mb-8">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
               <div className="bg-white p-4 md:p-6 transition-shadow">
                 <div className="flex items-center justify-between">
@@ -256,7 +239,6 @@ const ReviewerAssignments: React.FC = () => {
               </div>
             </div>
           </div>
-        )}
 
         {/* Filters and Search */}
         <div className="max-w-7xl mx-auto mb-6">
@@ -266,10 +248,10 @@ const ReviewerAssignments: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Filter className="w-5 h-5 text-soft flex-shrink-0" />
                   <div className="flex flex-wrap gap-2">
-                    {['all', 'pending', 'overdue', 'reconciliation'].map((filterOption) => (
+                    {['all', 'pending', 'overdue'].map((filterOption) => (
                       <button
                         key={filterOption}
-                        onClick={() => setFilter(filterOption as 'all' | 'pending' | 'overdue' | 'reconciliation')}
+                        onClick={() => setFilter(filterOption as 'all' | 'pending' | 'overdue')}
                         className={`px-3 py-1 text-xs md:text-sm font-medium transition-colors ${
                           filter === filterOption
                             ? 'bg-teal text-white'
@@ -311,7 +293,7 @@ const ReviewerAssignments: React.FC = () => {
           ) : (
             <div className="space-y-4">
               {filteredAssignments.map((assignment) => {
-                const priority = getPriorityLevel(assignment.dueDate, assignment.reviewType);
+                const priority = getPriorityLevel(assignment);
                 const daysUntilDue = Math.ceil((new Date(assignment.dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
                 
                 return (
@@ -335,12 +317,6 @@ const ReviewerAssignments: React.FC = () => {
                               </div>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
-                              {assignment.reviewType === 'reconciliation' && (
-                                <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium bg-tint text-teal-deep">
-                                  <Award className="w-3 h-3 mr-1" />
-                                  Reconciliation
-                                </span>
-                              )}
                               {getStatusBadge(assignment.status, assignment.dueDate)}
                             </div>
                           </div>
@@ -350,11 +326,11 @@ const ReviewerAssignments: React.FC = () => {
                               <Clock className="w-4 h-4 mr-2 text-ph flex-shrink-0" />
                               <span className="truncate">
                                 Due: {new Date(assignment.dueDate).toLocaleDateString()}
-                                {daysUntilDue >= 0 ? (
-                                  <span className="ml-1 text-green-600">({daysUntilDue} days left)</span>
-                                ) : (
+                                {assignment.status !== 'completed' && (isPastDue(assignment) ? (
                                   <span className="ml-1 text-red-600">({Math.abs(daysUntilDue)} days overdue)</span>
-                                )}
+                                ) : (
+                                  <span className="ml-1 text-green-600">({daysUntilDue} days left)</span>
+                                ))}
                               </span>
                             </div>
 
@@ -379,7 +355,7 @@ const ReviewerAssignments: React.FC = () => {
                             className="inline-flex items-center justify-center px-4 py-2 bg-teal text-white hover:bg-teal-deep transition-colors text-sm font-medium"
                           >
                             <Eye className="w-4 h-4 mr-2" />
-                            {assignment.status === 'in_progress' ? 'Continue Review' : assignment.status === 'completed' ? 'View Review' : 'Start Review'}
+                            {assignment.status === 'completed' ? 'View Review' : 'Continue Review'}
                           </Link>
                           
                           {assignment.status === 'completed' && assignment.completedAt && (

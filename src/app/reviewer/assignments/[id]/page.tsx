@@ -7,8 +7,13 @@ import { Eye, Clock, AlertCircle, Save, Send, FileText, Award } from 'lucide-rea
 import { toast } from "sonner";
 import { ReviewerLayout } from '@/components/reviewers/ReviewerLayout';
 import { useAuth } from '@/contexts/AuthContext';
-import { manuscriptReviewerApi } from '@/services/api';
-import type { ReviewScores } from '@/services/api';
+import { getErrorMessage, manuscriptReviewerApi } from '@/services/api';
+import type {
+  ReviewerPreviousReview,
+  ReviewerReview,
+  ReviewScores,
+  SaveReviewProgressRequest,
+} from '@/services/api';
 import ManuscriptDiscrepancyAlert from '@/components/reviewers/DiscrepancyAlert';
 
 interface ReviewCriteria {
@@ -19,42 +24,9 @@ interface ReviewCriteria {
   scoreGiven?: number;
 }
 
-interface ManuscriptReviewDetails {
-  _id: string;
-  manuscript: {
-    _id: string;
-    title: string;
-    abstract: string;
-    keywords: string[];
-    pdfFile?: string;
-    revisedPdfFile?: string;
-    revisionType?: 'minor' | 'major';
-    revisedFrom?: string;
-    status: string;
-  };
-  reviewType: 'human' | 'reconciliation';
-  status: 'in_progress' | 'completed' | 'overdue';
-  dueDate: string;
-  completedAt?: string;
-  createdAt: string;
-  totalScore: number;
-  scores: ReviewScores;
-  comments?: {
-    commentsForAuthor?: string;
-    confidentialCommentsToEditor?: string;
-  };
-  reviewDecision?: string;
-}
-
-interface PreviousReview {
-  totalScore: number;
-  reviewDecision: string;
-  comments?: {
-    commentsForAuthor?: string;
-  };
-}
-
-
+type ConflictingReview = Awaited<
+  ReturnType<typeof manuscriptReviewerApi.getReconciliationData>
+>['data']['conflictingReviews'][number];
 
 const ManuscriptReviewForm: React.FC = () => {
 
@@ -68,7 +40,7 @@ const ManuscriptReviewForm: React.FC = () => {
 
 
 
-  const [reviewData, setReviewData] = useState<ManuscriptReviewDetails | null>(null);
+  const [reviewData, setReviewData] = useState<ReviewerReview | null>(null);
 
   const [loading, setLoading] = useState(true);
 
@@ -80,17 +52,9 @@ const ManuscriptReviewForm: React.FC = () => {
 
 
 
-  const [previousReview, setPreviousReview] = useState<PreviousReview | null>(null);
-const [isRevised, setIsRevised] = useState(false);
-interface ConflictingReview {
-  reviewerId: string;
-  reviewerName: string;
-  totalScore: number;
-  reviewDecision: string;
-  completedAt: string;
-}
-
-const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]>([]);
+  const [previousReview, setPreviousReview] = useState<ReviewerPreviousReview | null>(null);
+  const [isRevised, setIsRevised] = useState(false);
+  const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]>([]);
 
   const [reviewCriteria, setReviewCriteria] = useState<ReviewCriteria[]>([
     {
@@ -156,7 +120,7 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
         const response = await manuscriptReviewerApi.getReviewById(reviewId);
         
         if (response.success) {
-          const review = response.data as ManuscriptReviewDetails;
+          const review = response.data;
           setReviewData(review);
 
           // Check if reconciliation review
@@ -190,7 +154,7 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
           setError('Failed to load review data');
         }
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
+        setError(getErrorMessage(err, 'Failed to load review data'));
       } finally {
         setLoading(false);
       }
@@ -234,14 +198,14 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
         }
       });
 
-      const progressData: Partial<ManuscriptReviewDetails> = {};
-      if (Object.keys(scores).length > 0) progressData.scores = scores as ReviewScores;
-      if (commentsForAuthor || confidentialComments) {
-        progressData.comments = {
-          commentsForAuthor: commentsForAuthor || undefined,
-          confidentialCommentsToEditor: confidentialComments || undefined,
-        };
-      }
+      // Comments go even when empty, so that clearing one is saved
+      const progressData: SaveReviewProgressRequest = {
+        comments: {
+          commentsForAuthor,
+          confidentialCommentsToEditor: confidentialComments,
+        },
+      };
+      if (Object.keys(scores).length > 0) progressData.scores = scores;
       if (reviewDecision) progressData.reviewDecision = reviewDecision;
 
       const response = await manuscriptReviewerApi.saveReviewProgress(reviewData._id, progressData);
@@ -250,8 +214,9 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
         toast.success('Progress saved successfully');
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to save progress');
-      toast.error(err instanceof Error ? err.message : 'Failed to save progress');
+      const message = getErrorMessage(err, 'Failed to save progress');
+      setError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -310,8 +275,9 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
         router.push('/reviewer/assignments');
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to submit review');
-      toast.error(err instanceof Error ? err.message : 'Failed to submit review');
+      const message = getErrorMessage(err, 'Failed to submit review');
+      setError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -382,6 +348,9 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
 
   const isCompleted = reviewData.status === 'completed';
   const isReconciliation = reviewData.reviewType === 'reconciliation';
+  // The server saves progress only until a review is marked overdue
+  const canSave = reviewData.status === 'in_progress';
+  const { pdfFile, revisedPdfFile, revisionType } = reviewData.manuscript;
 
   return (
     <ReviewerLayout>
@@ -451,9 +420,11 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
           Revised Manuscript Submission
         </h2>
         <p className="text-sm text-teal mb-3">
-          This is a revised version of a manuscript you previously reviewed. 
-          {reviewData.manuscript.revisionType === 'minor' && ' The author has addressed minor revision requests.'}
-          {reviewData.manuscript.revisionType === 'major' && ' The author has addressed major revision requests.'}
+          {previousReview
+            ? 'This is a revised version of a manuscript you previously reviewed.'
+            : 'This is a revised version of an earlier submission.'}
+          {revisionType === 'minor' && ' Minor revisions were requested.'}
+          {revisionType === 'major' && ' Major revisions were requested.'}
         </p>
         
         {previousReview && (
@@ -485,24 +456,26 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row gap-2">
-          {reviewData.manuscript.revisedPdfFile && (
+        {/* A revision is its own record, so its file is the revised one. Only a
+            file revised in place comes with a second copy. */}
+        {revisedPdfFile && (
+          <div className="flex flex-col sm:flex-row gap-2">
             <button
-              onClick={() => window.open(reviewData.manuscript.revisedPdfFile, '_blank')}
-              className="flex-1 inline-flex items-center justify-center px-4 py-2 bg-teal text-white hover:bg-teal text-sm"
+              onClick={() => window.open(revisedPdfFile, '_blank')}
+              className="flex-1 inline-flex items-center justify-center px-4 py-2 bg-teal text-white hover:bg-teal-deep text-sm"
             >
               <FileText className="h-4 w-4 mr-2" />
-              View Revised PDF
+              Download Revised Manuscript
             </button>
-          )}
-          <button
-            onClick={() => window.open(reviewData.manuscript.pdfFile, '_blank')}
-            className="flex-1 inline-flex items-center justify-center px-4 py-2 bg-white border border-dash text-teal hover:bg-tint text-sm"
-          >
-            <FileText className="h-4 w-4 mr-2" />
-            View Original PDF
-          </button>
-        </div>
+            <button
+              onClick={() => window.open(pdfFile, '_blank')}
+              className="flex-1 inline-flex items-center justify-center px-4 py-2 bg-white border border-dash text-teal hover:bg-tint text-sm"
+            >
+              <FileText className="h-4 w-4 mr-2" />
+              Download Original Manuscript
+            </button>
+          </div>
+        )}
       </div>
     </div>
   </div>
@@ -529,7 +502,7 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
                     <span className="font-medium capitalize">{reviewData.status.replace('_', ' ')}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-soft">Submitted:</span>
+                    <span className="text-soft">Assigned:</span>
                     <span className="font-medium">{formatDate(reviewData.createdAt)}</span>
                   </div>
                   <div className="flex justify-between text-sm">
@@ -557,10 +530,10 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
                 </div>
               </div>
 
-              {reviewData.manuscript.pdfFile && (
+              {pdfFile && !revisedPdfFile && (
                 <div className="bg-tint/50 p-4">
                     <a
-                        href={reviewData.manuscript.pdfFile}
+                        href={pdfFile}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="w-full"
@@ -568,7 +541,7 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
                         <h4 className="font-semibold text-ink mb-2">Manuscript to be Reviewed</h4>
                         <div className="inline-flex items-center px-4 py-2 bg-teal text-white hover:bg-teal-deep transition-colors text-sm">
                             <FileText className="w-4 h-4 mr-2" />
-                            Click here to View Manuscript PDF
+                            Download Manuscript
                         </div>
                   </a>
                 </div>
@@ -749,12 +722,14 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
             {/* Action Buttons */}
             {!isCompleted && (
               <div className="bg-blue-50 border border-teal p-4 mb-6 text-sm text-teal">
-                <p><strong>Note:</strong> You can only submit the review after filling all the fields. However, you can save your progress at any time and come back later to continue.</p>
+                <p><strong>Note:</strong> You can only submit the review after filling all the fields. {canSave
+                  ? 'However, you can save your progress at any time and come back later to continue.'
+                  : 'This review is overdue, so progress can no longer be saved. Submit it once it is complete.'}</p>
               </div>
             )}
             {!isCompleted && (
               <div className="flex flex-col sm:flex-row gap-3">
-                <button 
+                {canSave && <button 
                   onClick={handleSaveProgress}
                   disabled={saving || isSaveDisabled}
                   className="flex-1 bg-soft text-white py-3 px-4 hover:bg-ink transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm md:text-base"
@@ -770,7 +745,7 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
                       Save Progress
                     </>
                   )}
-                </button>
+                </button>}
                 <button 
                   onClick={handleSubmit}
                   disabled={submitting || isSubmitDisabled}

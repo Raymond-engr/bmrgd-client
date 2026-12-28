@@ -3,7 +3,8 @@
 import { AlertTriangle } from 'lucide-react';
 
 interface ConflictingReview {
-  reviewerId: string;
+  /** Sent to editors only. */
+  reviewerId?: string;
   reviewerName: string;
   reviewDecision: string;
   totalScore: number;
@@ -71,7 +72,7 @@ const ManuscriptDiscrepancyAlert = ({ conflictingReviews }: ManuscriptDiscrepanc
           {/* Previous Reviews Summary */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4 p-3 sm:p-4 bg-white/50">
             {conflictingReviews.map((review, index) => (
-              <div key={review.reviewerId} className="text-center">
+              <div key={review.reviewerId ?? review.reviewerName} className="text-center">
                 <span className="text-xs sm:text-sm font-medium text-soft">Reviewer {index + 1}</span>
                 <div className="text-lg font-bold text-teal">{review.totalScore}/100</div>
                 <span className={`mt-1 inline-flex items-center px-2 py-0.5 text-xs font-medium ${
