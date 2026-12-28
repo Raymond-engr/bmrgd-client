@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { volumeApi, Volume } from "@/services/api";
+import { volumeApi, Volume, getErrorMessage } from "@/services/api";
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from "@/components/ui/card";
@@ -149,7 +149,7 @@ export default function VolumesManagementPage() {
       fetchVolumes();
     } catch (error: unknown) {
       const errorMsg =
-        error instanceof Error ? error.message : "Failed to save volume";
+        getErrorMessage(error, "Failed to save volume");
       setError(errorMsg);
       toast.error(errorMsg);
     } finally {
@@ -190,7 +190,7 @@ export default function VolumesManagementPage() {
       fetchVolumes();
     } catch (error: unknown) {
       const errorMsg =
-        error instanceof Error ? error.message : "Failed to delete volume";
+        getErrorMessage(error, "Failed to delete volume");
       toast.error(errorMsg);
     } finally {
       setShowDeleteDialog(false);

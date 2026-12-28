@@ -7,9 +7,16 @@ import {
   issueApi,
   Volume,
   Issue,
+  manuscriptAdminApi,
   PublishedArticle,
+  PendingArticle,
+  PublicationServices,
+  PaymentStatus,
+  Manuscript,
   getErrorMessage,
 } from "@/services/api";
+import { FeeControl } from "@/components/admin/FeeControl";
+import { PublicationSwitches, NO_PUBLICATION_OPTIONS } from "@/components/admin/PublicationSwitches";
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from "@/components/ui/card";
@@ -53,24 +60,28 @@ import {
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { PublicationConfirmationModals } from "@/components/admin/PublicationConfirmationModals";
-import { ARTICLE_TYPES } from "@/lib/journal";
+import { ARTICLE_TYPES, articleTypeLabel } from "@/lib/journal";
 
 export default function PublicationsManagementPage() {
   const router = useRouter();
   const { isAuthenticated } = useAuth();
-  const [pendingArticles, setPendingArticles] = useState<PublishedArticle[]>([]);
+  const [pendingArticles, setPendingArticles] = useState<PendingArticle[]>([]);
+  // The pending list carries no manuscript number or fee, so they come from the manuscripts list
+  const [manuscripts, setManuscripts] = useState<Record<string, Manuscript>>({});
+  const [services, setServices] = useState<PublicationServices | null>(null);
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [volumes, setVolumes] = useState<Volume[]>([]);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showPublishDialog, setShowPublishDialog] = useState(false);
-  const [selectedArticle, setSelectedArticle] = useState<PublishedArticle | null>(null);
+  const [selectedArticle, setSelectedArticle] = useState<PendingArticle | null>(null);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [publishForm, setPublishForm] = useState({
     volumeId: "",
     issueId: "",
-    articleType: "research_article",
+    articleType: "",
     pageStart: "",
     pageEnd: "",
     publishDate: new Date().toISOString().split("T")[0],
@@ -78,11 +89,7 @@ export default function PublicationsManagementPage() {
   });
 
   const [showConfirmationModals, setShowConfirmationModals] = useState(false);
-  const [publicationOptions, setPublicationOptions] = useState({
-    doiEnabled: false,
-    internetArchiveEnabled: false,
-    emailNotificationEnabled: false,
-  });
+  const [publicationOptions, setPublicationOptions] = useState(NO_PUBLICATION_OPTIONS);
 
   const [manualArticles, setManualArticles] = useState<PublishedArticle[]>([]);
 const [isLoadingManual, setIsLoadingManual] = useState(false);
@@ -119,10 +126,14 @@ const [manualSearch, setManualSearch] = useState("");
   const fetchData = useCallback(async () => {
     try {
       setIsLoading(true);
-      const [articlesRes, volumesRes] = await Promise.all([
+      const [articlesRes, volumesRes, manuscriptsRes, servicesRes] = await Promise.all([
         publicationApi.getPendingPublications({ limit: 1000 }),
         volumeApi.getVolumes(),
+        manuscriptAdminApi.getManuscripts({ limit: 1000 }),
+        publicationApi.getServices(),
       ]);
+      setManuscripts(Object.fromEntries(manuscriptsRes.data.map((m) => [m._id, m])));
+      setServices(servicesRes);
       setPendingArticles(articlesRes.data || []);
       setVolumes(volumesRes.data || []);
     } catch (error) {
@@ -140,9 +151,19 @@ const [manualSearch, setManualSearch] = useState("");
     return () => clearTimeout(timer);
   }, [fetchData, isAuthenticated]);
 
-  const filteredPending = pendingArticles.filter(a => 
-    a.title.toLowerCase().includes(pendingSearch.toLowerCase()) ||
-    a.author?.name.toLowerCase().includes(pendingSearch.toLowerCase())
+  const manuscriptOf = (article: PendingArticle) =>
+    article.manuscriptId ? manuscripts[article.manuscriptId._id] : undefined;
+  const feeOf = (article: PendingArticle): PaymentStatus =>
+    manuscriptOf(article)?.payment?.status ?? "not_due";
+  const feeSettled = (article: PendingArticle) => ["paid", "waived"].includes(feeOf(article));
+
+  const setFee = (id: string, status: PaymentStatus) =>
+    setManuscripts((prev) => ({ ...prev, [id]: { ...prev[id], payment: { status } } }));
+
+  const filteredPending = pendingArticles.filter((a) =>
+    [a.title, a.author?.name, manuscriptOf(a)?.manuscriptNumber].some((text) =>
+      text?.toLowerCase().includes(pendingSearch.toLowerCase()),
+    ),
   );
 
   const filteredManual = manualArticles.filter(a => 
@@ -172,23 +193,19 @@ const [manualSearch, setManualSearch] = useState("");
     return () => clearTimeout(timer);
   }, [publishForm.volumeId]);
 
-  const handlePublishClick = (article: PublishedArticle) => {
+  const handlePublishClick = (article: PendingArticle) => {
     setSelectedArticle(article);
     setPublishForm({
       volumeId: "",
       issueId: "",
-      articleType: "research_article",
+      articleType: "",
       pageStart: "",
       pageEnd: "",
       publishDate: new Date().toISOString().split("T")[0],
       customDOI: "",
     });
-    // Reset publication options
-    setPublicationOptions({
-      doiEnabled: false,
-      internetArchiveEnabled: false,
-      emailNotificationEnabled: false,
-    });
+    setPublicationOptions(NO_PUBLICATION_OPTIONS);
+    setPdfFile(null);
     setError("");
     setShowPublishDialog(true);
   };
@@ -205,49 +222,35 @@ const [manualSearch, setManualSearch] = useState("");
       return;
     }
 
+    if (!pdfFile || pdfFile.type !== "application/pdf" || pdfFile.size > 10 * 1024 * 1024) {
+      const msg = "Choose the final PDF, no larger than 10 MB";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+
     setShowPublishDialog(false);
     setShowConfirmationModals(true);
   };
 
   const handlePublishConfirmed = async (options: typeof publicationOptions) => {
-    if (!selectedArticle) return;
+    if (!selectedArticle || !pdfFile) return;
 
     setError("");
     setIsSubmitting(true);
 
     try {
-      const data: {
-        volumeId: string;
-        issueId: string;
-        articleType: string;
-        publishDate: string;
-        pages?: { start: number; end: number };
-        customDOI?: string;
-        doiEnabled: boolean;
-        internetArchiveEnabled: boolean;
-        emailNotificationEnabled: boolean;
-      } = {
-        volumeId: publishForm.volumeId,
-        issueId: publishForm.issueId,
-        articleType: publishForm.articleType,
-        publishDate: publishForm.publishDate,
-        doiEnabled: options.doiEnabled,
-        internetArchiveEnabled: options.internetArchiveEnabled,
-        emailNotificationEnabled: options.emailNotificationEnabled,
-      };
-
-      if (publishForm.pageStart && publishForm.pageEnd) {
-        data.pages = {
-          start: parseInt(publishForm.pageStart),
-          end: parseInt(publishForm.pageEnd),
-        };
-      }
-
-      if (publishForm.customDOI) {
-        data.customDOI = publishForm.customDOI;
-      }
-
-      await publicationApi.publishArticle(selectedArticle._id, data);
+      const { volumeId, issueId, articleType, publishDate, customDOI, pageStart, pageEnd } = publishForm;
+      await publicationApi.publishArticle(selectedArticle._id, {
+        ...options,
+        pdfFile,
+        volumeId,
+        issueId,
+        articleType: articleType || undefined,
+        publishDate,
+        customDOI,
+        pages: pageStart && pageEnd ? { start: pageStart, end: pageEnd } : undefined,
+      });
       toast.success("Article published successfully!");
       setShowConfirmationModals(false);
       fetchData();
@@ -383,7 +386,10 @@ const confirmDelete = async () => {
                   >
                     <CardContent className="p-6">
                       <div className="flex flex-col lg:flex-row gap-4 justify-between">
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0">
+                          {manuscriptOf(article)?.manuscriptNumber && (
+                            <p className="text-xs font-semibold text-soft">{manuscriptOf(article)?.manuscriptNumber}</p>
+                          )}
                           <h3 className="text-lg font-bold text-teal mb-2">
                             {article.title}
                           </h3>
@@ -399,7 +405,7 @@ const confirmDelete = async () => {
                             <div className="flex items-center gap-1">
                               <Calendar className="h-4 w-4" />
                               <span>
-                                Submitted:{" "}
+                                Approved:{" "}
                                 {new Date(article.createdAt).toLocaleDateString()}
                               </span>
                             </div>
@@ -407,15 +413,26 @@ const confirmDelete = async () => {
                           <p className="text-sm text-soft line-clamp-2">
                             {article.abstract}
                           </p>
+                          {manuscriptOf(article) && (
+                            <FeeControl
+                              manuscriptId={manuscriptOf(article)!._id}
+                              status={feeOf(article)}
+                              onSaved={(status) => setFee(manuscriptOf(article)!._id, status)}
+                            />
+                          )}
                         </div>
                         <div className="flex lg:flex-col gap-2">
                           <Button
                             onClick={() => handlePublishClick(article)}
+                            disabled={!feeSettled(article)}
                             className="bg-teal hover:bg-teal-deep text-white"
                           >
                             <Upload className="mr-2 h-4 w-4" />
                             Publish
                           </Button>
+                          {!feeSettled(article) && (
+                            <p className="text-xs text-soft lg:max-w-36">Mark the fee paid or waived first</p>
+                          )}
                         </div>
                       </div>
                     </CardContent>
@@ -554,7 +571,19 @@ const confirmDelete = async () => {
               </Alert>
             )}
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="finalPdf">Final PDF * (up to 10 MB)</Label>
+              <Input
+                id="finalPdf"
+                type="file"
+                accept="application/pdf"
+                onChange={(e) => setPdfFile(e.target.files?.[0] ?? null)}
+                className="border-teal/20"
+              />
+              {pdfFile && <p className="text-xs text-soft break-all">Chosen: {pdfFile.name}</p>}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>Volume *</Label>
                 <Select
@@ -612,16 +641,15 @@ const confirmDelete = async () => {
             </div>
 
             <div className="space-y-2">
-              <Label>Article Type *</Label>
+              <Label>Article Type</Label>
               <Select
                 value={publishForm.articleType}
                 onValueChange={(value) =>
                   setPublishForm((prev) => ({ ...prev, articleType: value }))
                 }
-                required
               >
                 <SelectTrigger className="border-teal/20">
-                  <SelectValue />
+                  <SelectValue placeholder={`As on the paper: ${articleTypeLabel(selectedArticle?.articleType)}`} />
                 </SelectTrigger>
                 <SelectContent>
                   {ARTICLE_TYPES.map((type) => (
@@ -704,86 +732,9 @@ const confirmDelete = async () => {
               </p>
             </div>
 
-            {/* NEW: Publication Options Section */}
             <div className="border-t pt-4">
               <h3 className="font-semibold text-ink mb-3">Publication Options</h3>
-              
-              <div className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    id="doiEnabled"
-                    checked={publicationOptions.doiEnabled}
-                    onChange={(e) =>
-                      setPublicationOptions((prev) => ({
-                        ...prev,
-                        doiEnabled: e.target.checked,
-                      }))
-                    }
-                    className="mt-1"
-                  />
-                  <div className="flex-1">
-                    <label htmlFor="doiEnabled" className="font-medium text-sm cursor-pointer">
-                      Register DOI with Crossref
-                    </label>
-                    <p className="text-xs text-soft">
-                      Recommended for all peer-reviewed articles
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    id="archiveEnabled"
-                    checked={publicationOptions.internetArchiveEnabled}
-                    onChange={(e) =>
-                      setPublicationOptions((prev) => ({
-                        ...prev,
-                        internetArchiveEnabled: e.target.checked,
-                      }))
-                    }
-                    className="mt-1"
-                  />
-                  <div className="flex-1">
-                    <label htmlFor="archiveEnabled" className="font-medium text-sm cursor-pointer">
-                      Upload to Internet Archive
-                    </label>
-                    <p className="text-xs text-soft">
-                      Ensures long-term preservation
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    id="emailEnabled"
-                    checked={publicationOptions.emailNotificationEnabled}
-                    onChange={(e) =>
-                      setPublicationOptions((prev) => ({
-                        ...prev,
-                        emailNotificationEnabled: e.target.checked,
-                      }))
-                    }
-                    className="mt-1"
-                  />
-                  <div className="flex-1">
-                    <label htmlFor="emailEnabled" className="font-medium text-sm cursor-pointer">
-                      Notify Subscribers via Email
-                    </label>
-                    <p className="text-xs text-soft">
-                      Send publication announcement to all subscribers
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-green-50 border border-green-200 p-3">
-                  <p className="text-xs text-green-800">
-                    ✓ Metadata generation (Google Scholar, BASE, CORE, SEO) is always enabled
-                  </p>
-                </div>
-              </div>
+              <PublicationSwitches value={publicationOptions} onChange={setPublicationOptions} services={services} />
             </div>
 
             <DialogFooter className="gap-2">
@@ -900,7 +851,7 @@ const confirmDelete = async () => {
             author: selectedArticle.author?.name || "Unknown Author",
             volume: volumes.find((v) => v._id === publishForm.volumeId)?.volumeNumber || 0,
             issue: issues.find((i) => i._id === publishForm.issueId)?.issueNumber || 0,
-            articleType: ARTICLE_TYPES.find((t) => t.value === publishForm.articleType)?.label || publishForm.articleType,
+            articleType: articleTypeLabel(publishForm.articleType || selectedArticle.articleType),
           }}
         />
       )}

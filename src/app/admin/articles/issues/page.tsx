@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { issueApi, volumeApi, Issue, Volume } from "@/services/api";
+import { issueApi, volumeApi, Issue, Volume, getErrorMessage } from "@/services/api";
 import { AdminLayout } from '@/components/admin/AdminLayout'; // Added
 import { useAuth } from '@/contexts/AuthContext'; // Added
 import { Card, CardContent } from "@/components/ui/card";
@@ -134,7 +134,7 @@ export default function IssuesManagementPage() {
       fetchIssues();
     } catch (error: unknown) {
       const errorMsg =
-        error instanceof Error ? error.message : "Failed to save issue";
+        getErrorMessage(error, "Failed to save issue");
       setError(errorMsg);
       toast.error(errorMsg);
     } finally {
@@ -168,7 +168,7 @@ export default function IssuesManagementPage() {
       fetchIssues();
     } catch (error: unknown) {
       const errorMsg =
-        error instanceof Error ? error.message : "Failed to delete issue";
+        getErrorMessage(error, "Failed to delete issue");
       toast.error(errorMsg);
     } finally {
       setShowDeleteDialog(false);

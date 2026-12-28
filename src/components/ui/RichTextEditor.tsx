@@ -26,7 +26,7 @@ export default function RichTextEditor({ value, onChange, placeholder, className
   const formats = [
     'header',
     'bold', 'italic', 'underline', 'strike',
-    'list', 'bullet',
+    'list',
     'link',
   ];
 

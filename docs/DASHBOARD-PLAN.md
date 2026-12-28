@@ -5,7 +5,8 @@ The dashboards are UBJH's pages in BMRGD's names and colours. Change only what d
 
 ## Decisions for every session
 - Don't copy the dashboards again or run `port-dashboards.mjs`. Don't rewrite or read whole pages that already work.
-- Work in bmrgd-client only. bmrgd-server and UBJH_client are read only. Don't push or deploy.
+- Work in bmrgd-client. Change bmrgd-server only when the work truly needs it: tell Raymond, use a branch and add a
+  test. UBJH_client is read only. Don't push or deploy.
 - Per group: types and functions in `services/api.ts` first, then let TypeScript errors show which pages to touch.
 - Keep the override page and free manual assignment. The Editor-in-Chief sometimes works alone.
 - Hide the reconciliation filters and cards. Nothing creates those reviews now.
@@ -39,15 +40,19 @@ top of the script) and no real email: each message is printed instead. Then
 | 3 | `admin/decisions`, `admin/decisions/[id]` | `getManuscriptsForDecision`, `updateManuscriptStatus`, `getReviewDetails` | Tally; same shared component | Yes |
 | 3 | `admin/assignments`, `admin/assignments/[id]` | `adminReviewApi.*` | Number; hide reconciliation | Yes |
 | 3 | `admin/override-decision` | `overrideStatus`, `searchManuscripts` | Reason required | Yes |
-| 4 Publishing | `admin/articles/publication` | `publishArticle`, `getPendingPublications`, new `getServices`, new `updatePayment` | Multipart with final PDF, pages fields, service switches, fee control, no volume yet | |
-| 4 | `admin/articles/publication/manual` | `createManualArticle` | Services that are off are refused | |
-| 4 | `admin/articles/volume`, `issues`; `admin/email-campaign`, `jobs` | `volumeApi`, `issueApi`, `emailCampaignApi`, `failedJobsApi` | Check only | |
-| 4 | `next.config.ts` | | Local image addresses in development only | |
+| 4 Publishing | `admin/articles/publication` | `publishArticle`, `getPendingPublications`, new `getServices`, new `updatePayment` | Multipart with final PDF, pages fields, service switches, fee control, no volume yet | Yes |
+| 4 | `admin/articles/publication/manual` | `createManualArticle` | Services that are off are refused | Yes |
+| 4 | `admin/articles/volume`, `issues`; `admin/email-campaign`, `jobs` | `volumeApi`, `issueApi`, `emailCampaignApi`, `failedJobsApi` | Check only | Yes |
+| 4 | `next.config.ts` | | Local image addresses in development only | Yes |
 | 5 Author | `author/dashboard`, `dashboard/[manuscriptId]` | `authorPortalApi.getDashboard`, `getManuscriptDetails`, `submitPostReviewRevision` | Number, type, payment status, `.doc/.docx` only | |
 | 5 | `author/co-authors` | `getCoAuthors`, `updateCoAuthor` | Check only | |
 | 6 Reviewer | `reviewer/dashboard`, `assignments`, `completed` | `getReviewerDashboard`, `getReviewerAssignments`, `getReviewerStatistics` | No author names; number not sent; hide reconciliation | |
 | 6 | `reviewer/assignments/[id]` | `getReviewById`, `submitReview`, `saveReviewProgress` | Fewer paper fields; revised file may be absent | |
 | 6 | `reviewer/review-guideline`, `admin/review-guideline` | | Share one component | |
+
+## Notes for group 5
+- The author dashboard's "needs revision" count only counts the `minor_revision` and `major_revision` statuses, not
+  papers sent back through Send Review.
 
 ## After the last group
 - Walk the whole path in the browser: submit, upload the blind copy, assign three reviewers, send three reviews,
@@ -67,3 +72,7 @@ top of the script) and no real email: each message is printed instead. Then
 - Review details leave out reviewer ids, so All Reviews takes them from the list.
 - The review list and the editors' own assignments leave out `manuscriptNumber`; the dashboard looks it up.
 - The manuscripts list leaves out `revisedFrom`; the dashboard knows a revision by its `-R1` number.
+- The pending publications list leaves out the manuscript number and fee; the page takes them from the manuscripts
+  list, up to 1000 papers.
+- A manual upload keeps a comma-separated keywords string as one keyword and drops a single co-author sent as
+  `coAuthorIds`. The page sends `keywords[]` and `coAuthorIds[]`.

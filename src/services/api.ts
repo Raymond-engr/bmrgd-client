@@ -141,6 +141,32 @@ export interface Manuscript {
 
 export type PaymentStatus = "not_due" | "due" | "paid" | "waived";
 
+/** Optional services chosen for each paper at publishing. */
+export interface PublicationOptions {
+  doiEnabled: boolean;
+  internetArchiveEnabled: boolean;
+  emailNotificationEnabled: boolean;
+}
+
+/** Which of those services the server has credentials for. */
+export interface PublicationServices {
+  doi: boolean;
+  internetArchive: boolean;
+  notifications: boolean;
+}
+
+export interface PublishArticleRequest extends PublicationOptions {
+  /** The final PDF, up to 10 MB. */
+  pdfFile: File;
+  volumeId: string;
+  issueId: string;
+  /** Left out to keep the type on the paper. */
+  articleType?: string;
+  pages?: { start: string; end: string };
+  publishDate?: string;
+  customDOI?: string;
+}
+
 export interface ManuscriptListResponse {
   success: boolean;
   count: number;
@@ -644,6 +670,16 @@ export interface Issue {
   articleCount?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** An approved paper not yet published. It has no volume or issue. */
+export interface PendingArticle
+  extends Omit<
+    PublishedArticle,
+    "volume" | "issue" | "manuscriptId" | "publishDate"
+  > {
+  manuscriptId: { _id: string; title: string; status: string } | null;
+  createdAt: string;
 }
 
 export interface AuthorSummary {
@@ -1442,6 +1478,14 @@ export const manuscriptAdminApi = {
       console.error("Failed to fetch manuscripts for decision:", error);
       throw error;
     }
+  },
+
+  // A note is required to waive the fee
+  updatePayment: async (
+    manuscriptId: string,
+    data: { status: PaymentStatus; note?: string },
+  ): Promise<void> => {
+    await api.patch(`/admin/manuscripts/${manuscriptId}/payment`, data);
   },
 
   // Manuscript numbers by id, for the lists whose endpoint leaves them out
@@ -2249,32 +2293,40 @@ export const issueApi = {
 
 // ==================== PUBLICATION API ====================
 export const publicationApi = {
+  getServices: async (): Promise<PublicationServices> => {
+    const response = await api.get("/publication/services");
+    return response.data.data;
+  },
+
   // Get manuscripts ready for publication
   getPendingPublications: async (params?: {
     page?: number;
     limit?: number;
-  }) => {
+  }): Promise<{ data: PendingArticle[] }> => {
     const response = await api.get("/publication/publications/pending", {
       params,
     });
     return response.data;
   },
 
-  // Publish an article
+  // Publish an approved paper with its final PDF
   publishArticle: async (
     articleId: string,
-    data: {
-      volumeId: string;
-      issueId: string;
-      articleType: string;
-      pages?: { start: number; end: number };
-      publishDate?: string;
-      customDOI?: string;
-    },
+    { pdfFile, pages, ...fields }: PublishArticleRequest,
   ) => {
+    const form = new FormData();
+    form.append("pdfFile", pdfFile);
+    if (pages) {
+      form.append("pages[start]", pages.start);
+      form.append("pages[end]", pages.end);
+    }
+    Object.entries(fields).forEach(([name, value]) => {
+      if (value !== undefined && value !== "") form.append(name, String(value));
+    });
     const response = await api.post(
       `/publication/publications/${articleId}/publish`,
-      data,
+      form,
+      { headers: { "Content-Type": "multipart/form-data" }, timeout: 120000 },
     );
     return response.data;
   },
@@ -2286,6 +2338,7 @@ export const publicationApi = {
       formData,
       {
         headers: { "Content-Type": "multipart/form-data" },
+        timeout: 120000,
       },
     );
     return response.data;

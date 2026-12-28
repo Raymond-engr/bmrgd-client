@@ -51,6 +51,8 @@ export const ARTICLE_TYPES = [
   { value: "case_report", label: "Case report" },
 ] as const;
 
+export const FEE_LABELS = { not_due: "Not due", due: "Due", paid: "Paid", waived: "Waived" } as const;
+
 export type ArticleType = (typeof ARTICLE_TYPES)[number]["value"];
 
 export const articleTypeLabel = (value?: string): string =>

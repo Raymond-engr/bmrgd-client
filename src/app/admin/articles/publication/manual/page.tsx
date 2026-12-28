@@ -9,8 +9,10 @@ import {
   Volume,
   Issue,
   Author,
+  PublicationServices,
   getErrorMessage,
 } from "@/services/api";
+import { PublicationSwitches, NO_PUBLICATION_OPTIONS } from "@/components/admin/PublicationSwitches";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
@@ -64,11 +66,8 @@ export default function ManualArticleUploadPage() {
     customDOI: "",
   });
 
-  const [publicationOptions, setPublicationOptions] = useState({
-    doiEnabled: false,
-    internetArchiveEnabled: false,
-    emailNotificationEnabled: false,
-  });
+  const [publicationOptions, setPublicationOptions] = useState(NO_PUBLICATION_OPTIONS);
+  const [services, setServices] = useState<PublicationServices | null>(null);
 
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
@@ -77,6 +76,7 @@ export default function ManualArticleUploadPage() {
       setIsLoading(true);
       const volumesRes = await volumeApi.getVolumes();
       setVolumes(volumesRes.data);
+      setServices(await publicationApi.getServices());
       
       // Fetch authors (only active ones)
       const authorsRes = await getAuthors();
@@ -165,7 +165,12 @@ export default function ManualArticleUploadPage() {
       const submitFormData = new FormData();
       submitFormData.append("title", formData.title);
       submitFormData.append("abstract", formData.abstract);
-      submitFormData.append("keywords", formData.keywords);
+      // One field each: the server keeps a comma-separated string as a single keyword
+      formData.keywords
+        .split(",")
+        .map((keyword) => keyword.trim())
+        .filter(Boolean)
+        .forEach((keyword) => submitFormData.append("keywords[]", keyword));
       submitFormData.append("authorId", formData.authorId);
       
       // Add co-authors (filter to only valid, active authors)
@@ -173,19 +178,12 @@ export default function ManualArticleUploadPage() {
       const coAuthorsToSend = formData.coAuthorIds.filter(
         (id) => id !== formData.authorId && validAuthorIds.has(id)
       );
-      
-      console.log("=== DEBUG INFO ===");
-      console.log("formData.coAuthorIds:", formData.coAuthorIds);
-      console.log("validAuthorIds:", Array.from(validAuthorIds));
-      console.log("coAuthorsToSend:", coAuthorsToSend);
-      console.log("==================");
-      
-      if (coAuthorsToSend.length > 0) {
-        coAuthorsToSend.forEach((coAuthorId) => {
-          submitFormData.append("coAuthorIds", coAuthorId);
-        });
-      }
-      
+
+      // Bracketed, so that a single co-author still arrives as a list
+      coAuthorsToSend.forEach((coAuthorId) => {
+        submitFormData.append("coAuthorIds[]", coAuthorId);
+      });
+
       submitFormData.append("volumeId", formData.volumeId);
       submitFormData.append("issueId", formData.issueId);
       submitFormData.append("articleType", formData.articleType);
@@ -553,92 +551,7 @@ export default function ManualArticleUploadPage() {
                 Publication Options
               </h2>
 
-              <div className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    id="doiEnabled"
-                    checked={publicationOptions.doiEnabled}
-                    onChange={(e) =>
-                      setPublicationOptions((prev) => ({
-                        ...prev,
-                        doiEnabled: e.target.checked,
-                      }))
-                    }
-                    className="mt-1"
-                  />
-                  <div className="flex-1">
-                    <label
-                      htmlFor="doiEnabled"
-                      className="font-medium text-sm cursor-pointer"
-                    >
-                      Register DOI with Crossref
-                    </label>
-                    <p className="text-xs text-soft">
-                      Recommended for all publications
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    id="archiveEnabled"
-                    checked={publicationOptions.internetArchiveEnabled}
-                    onChange={(e) =>
-                      setPublicationOptions((prev) => ({
-                        ...prev,
-                        internetArchiveEnabled: e.target.checked,
-                      }))
-                    }
-                    className="mt-1"
-                  />
-                  <div className="flex-1">
-                    <label
-                      htmlFor="archiveEnabled"
-                      className="font-medium text-sm cursor-pointer"
-                    >
-                      Upload to Internet Archive
-                    </label>
-                    <p className="text-xs text-soft">
-                      Ensures long-term preservation
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    id="emailEnabled"
-                    checked={publicationOptions.emailNotificationEnabled}
-                    onChange={(e) =>
-                      setPublicationOptions((prev) => ({
-                        ...prev,
-                        emailNotificationEnabled: e.target.checked,
-                      }))
-                    }
-                    className="mt-1"
-                  />
-                  <div className="flex-1">
-                    <label
-                      htmlFor="emailEnabled"
-                      className="font-medium text-sm cursor-pointer"
-                    >
-                      Notify Subscribers via Email
-                    </label>
-                    <p className="text-xs text-soft">
-                      Send announcement to all subscribers
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-green-50 border border-green-200 p-3">
-                  <p className="text-xs text-green-800">
-                    ✓ Metadata generation (Google Scholar, BASE, CORE, SEO) is
-                    always enabled
-                  </p>
-                </div>
-              </div>
+              <PublicationSwitches value={publicationOptions} onChange={setPublicationOptions} services={services} />
             </CardContent>
           </Card>
 

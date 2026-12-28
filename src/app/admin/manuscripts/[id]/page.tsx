@@ -10,10 +10,8 @@ import {
   FileText, Clock, Download, ClipboardList,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { articleTypeLabel } from '@/lib/journal';
+import { articleTypeLabel, FEE_LABELS } from '@/lib/journal';
 import { Button } from '@/components/ui/button';
-
-const FEE_LABELS = { not_due: 'Not due', due: 'Due', paid: 'Paid', waived: 'Waived' };
 
 export default function ManuscriptDetailPage() {
   const { id } = useParams();

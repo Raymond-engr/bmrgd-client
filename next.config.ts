@@ -6,6 +6,8 @@ const api = new URL(process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/ap
 const nextConfig: NextConfig = {
   turbopack: { root: __dirname },
   images: {
+    // The local API serves images from localhost, which Next refuses by default
+    dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
     remotePatterns: [
       {
         protocol: api.protocol === "https:" ? "https" : "http",

@@ -11,12 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, CheckCircle } from "lucide-react";
-
-interface PublicationOptions {
-  doiEnabled: boolean;
-  internetArchiveEnabled: boolean;
-  emailNotificationEnabled: boolean;
-}
+import type { PublicationOptions } from "@/services/api";
 
 interface ArticleDetails {
   title: string;
@@ -44,7 +39,6 @@ export function PublicationConfirmationModals({
   articleDetails,
 }: PublicationConfirmationModalsProps) {
   const [currentStep, setCurrentStep] = useState<ConfirmationStep>('doi');
-  const [confirmedOptions, setConfirmedOptions] = useState<PublicationOptions>(options);
 
   const handleNext = () => {
     const steps: ConfirmationStep[] = ['doi', 'archive', 'email', 'final'];
@@ -63,7 +57,7 @@ export function PublicationConfirmationModals({
   };
 
   const handleConfirmFinal = () => {
-    onConfirm(confirmedOptions);
+    onConfirm(options);
     handleReset();
   };
 
@@ -74,14 +68,13 @@ export function PublicationConfirmationModals({
 
   const handleReset = () => {
     setCurrentStep('doi');
-    setConfirmedOptions(options);
   };
 
   const renderDOIStep = () => (
     <>
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
-          {confirmedOptions.doiEnabled ? (
+          {options.doiEnabled ? (
             <CheckCircle className="h-5 w-5 text-green-600" />
           ) : (
             <AlertCircle className="h-5 w-5 text-orange-600" />
@@ -89,7 +82,7 @@ export function PublicationConfirmationModals({
           DOI Registration Confirmation
         </DialogTitle>
         <DialogDescription>
-          {confirmedOptions.doiEnabled
+          {options.doiEnabled
             ? "You have selected to register a DOI for this article."
             : "You have chosen NOT to register a DOI for this article."}
         </DialogDescription>
@@ -97,7 +90,7 @@ export function PublicationConfirmationModals({
 
       <div className="py-4">
         <p className="text-sm text-ink mb-4">
-          {confirmedOptions.doiEnabled
+          {options.doiEnabled
             ? "A DOI (Digital Object Identifier) will be registered with Crossref, making this article permanently citable and easier to discover."
             : "Without a DOI, this article will be harder to cite and discover. This is NOT recommended for peer-reviewed research articles."}
         </p>
@@ -119,7 +112,7 @@ export function PublicationConfirmationModals({
           Go Back
         </Button>
         <Button onClick={handleNext} className="bg-teal hover:bg-teal-deep">
-          {confirmedOptions.doiEnabled ? "Confirm DOI Registration" : "Proceed Without DOI"}
+          {options.doiEnabled ? "Confirm DOI Registration" : "Proceed Without DOI"}
         </Button>
       </DialogFooter>
     </>
@@ -129,7 +122,7 @@ export function PublicationConfirmationModals({
     <>
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
-          {confirmedOptions.internetArchiveEnabled ? (
+          {options.internetArchiveEnabled ? (
             <CheckCircle className="h-5 w-5 text-green-600" />
           ) : (
             <AlertCircle className="h-5 w-5 text-orange-600" />
@@ -137,7 +130,7 @@ export function PublicationConfirmationModals({
           Internet Archive Preservation Confirmation
         </DialogTitle>
         <DialogDescription>
-          {confirmedOptions.internetArchiveEnabled
+          {options.internetArchiveEnabled
             ? "You have selected to upload this article to the Internet Archive."
             : "You have chosen NOT to upload this article to the Internet Archive."}
         </DialogDescription>
@@ -145,7 +138,7 @@ export function PublicationConfirmationModals({
 
       <div className="py-4">
         <p className="text-sm text-ink mb-4">
-          {confirmedOptions.internetArchiveEnabled
+          {options.internetArchiveEnabled
             ? "The article will be permanently preserved in the Internet Archive, ensuring long-term accessibility even if your server goes down."
             : "The article will NOT be preserved in the Internet Archive. You are responsible for ensuring long-term preservation."}
         </p>
@@ -159,7 +152,7 @@ export function PublicationConfirmationModals({
           Go Back
         </Button>
         <Button onClick={handleNext} className="bg-teal hover:bg-teal-deep">
-          {confirmedOptions.internetArchiveEnabled ? "Confirm Archive Upload" : "Proceed Without Archive"}
+          {options.internetArchiveEnabled ? "Confirm Archive Upload" : "Proceed Without Archive"}
         </Button>
       </DialogFooter>
     </>
@@ -169,7 +162,7 @@ export function PublicationConfirmationModals({
     <>
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
-          {confirmedOptions.emailNotificationEnabled ? (
+          {options.emailNotificationEnabled ? (
             <CheckCircle className="h-5 w-5 text-green-600" />
           ) : (
             <AlertCircle className="h-5 w-5 text-orange-600" />
@@ -177,7 +170,7 @@ export function PublicationConfirmationModals({
           Email Notification Confirmation
         </DialogTitle>
         <DialogDescription>
-          {confirmedOptions.emailNotificationEnabled
+          {options.emailNotificationEnabled
             ? "You have selected to notify subscribers about this publication."
             : "You have chosen NOT to notify subscribers about this publication."}
         </DialogDescription>
@@ -185,7 +178,7 @@ export function PublicationConfirmationModals({
 
       <div className="py-4">
         <p className="text-sm text-ink mb-4">
-          {confirmedOptions.emailNotificationEnabled
+          {options.emailNotificationEnabled
             ? "All active subscribers will receive an email notification about this new article."
             : "Subscribers will NOT be notified about this article. They will need to discover it by visiting the journal website."}
         </p>
@@ -199,7 +192,7 @@ export function PublicationConfirmationModals({
           Go Back
         </Button>
         <Button onClick={handleNext} className="bg-teal hover:bg-teal-deep">
-          {confirmedOptions.emailNotificationEnabled ? "Confirm Email Notification" : "Proceed Without Notification"}
+          {options.emailNotificationEnabled ? "Confirm Email Notification" : "Proceed Without Notification"}
         </Button>
       </DialogFooter>
     </>
@@ -233,20 +226,20 @@ export function PublicationConfirmationModals({
           <div className="space-y-2 text-sm">
             <div className="flex items-center justify-between">
               <span>DOI Registration:</span>
-              <span className={confirmedOptions.doiEnabled ? "text-green-600 font-semibold" : "text-red-600 font-semibold"}>
-                {confirmedOptions.doiEnabled ? "✓ Enabled" : "✗ Disabled"}
+              <span className={options.doiEnabled ? "text-green-600 font-semibold" : "text-red-600 font-semibold"}>
+                {options.doiEnabled ? "✓ Enabled" : "✗ Disabled"}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span>Internet Archive:</span>
-              <span className={confirmedOptions.internetArchiveEnabled ? "text-green-600 font-semibold" : "text-red-600 font-semibold"}>
-                {confirmedOptions.internetArchiveEnabled ? "✓ Enabled" : "✗ Disabled"}
+              <span className={options.internetArchiveEnabled ? "text-green-600 font-semibold" : "text-red-600 font-semibold"}>
+                {options.internetArchiveEnabled ? "✓ Enabled" : "✗ Disabled"}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span>Email Notifications:</span>
-              <span className={confirmedOptions.emailNotificationEnabled ? "text-green-600 font-semibold" : "text-red-600 font-semibold"}>
-                {confirmedOptions.emailNotificationEnabled ? "✓ Enabled" : "✗ Disabled"}
+              <span className={options.emailNotificationEnabled ? "text-green-600 font-semibold" : "text-red-600 font-semibold"}>
+                {options.emailNotificationEnabled ? "✓ Enabled" : "✗ Disabled"}
               </span>
             </div>
             <div className="flex items-center justify-between">
