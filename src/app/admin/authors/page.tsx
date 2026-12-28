@@ -464,7 +464,7 @@ useEffect(() => {
                   ) : (
                     <div className="space-y-3">
                       {authorManuscripts.map((manuscript) => (
-                        <Card key={manuscript._id} className="hover:shadow-md transition-shadow">
+                        <Card key={manuscript._id}>
                           <CardContent className="p-4">
                             <div className="flex items-start justify-between gap-4">
                                                               <div className="flex-1 min-w-0">
