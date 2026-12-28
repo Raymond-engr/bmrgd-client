@@ -6,7 +6,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { manuscriptReviewApi } from "@/services/api";
+import { getErrorMessage, manuscriptReviewApi } from "@/services/api";
 
 interface ReviewerOption {
   id: string;
@@ -27,14 +27,17 @@ export function SendReviewDialog({
   open, onOpenChange, manuscriptId, manuscriptTitle, reviewers, onSent,
 }: SendReviewDialogProps) {
   const [allowRevision, setAllowRevision] = useState(true);
-  const [comments, setComments] = useState("");
+  const [revisionType, setRevisionType] = useState<"minor" | "major">();
+  // A lone reviewer's comment is the starting text; the editor has the last word
+  const [comments, setComments] = useState(
+    reviewers.length === 1 ? (reviewers[0].commentsForAuthor ?? "") : ""
+  );
   const [selectedReviewers, setSelectedReviewers] = useState<string[]>(
     reviewers.length === 1 ? [reviewers[0].id] : []
   );
   const [submitting, setSubmitting] = useState(false);
 
   const multipleReviewers = reviewers.length > 1;
-  const singleReviewerComment = reviewers.length === 1 ? reviewers[0].commentsForAuthor : undefined;
 
   const toggleReviewer = (id: string) => {
     setSelectedReviewers((prev) =>
@@ -43,8 +46,12 @@ export function SendReviewDialog({
   };
 
   const handleSend = async () => {
-    if (multipleReviewers && !comments.trim()) {
-      toast.error("Please add a summary comment for the author.");
+    if (allowRevision && !revisionType) {
+      toast.error("Choose a minor or major revision.");
+      return;
+    }
+    if (!comments.trim()) {
+      toast.error("Please write a comment for the author.");
       return;
     }
     if (multipleReviewers && selectedReviewers.length === 0) {
@@ -55,15 +62,15 @@ export function SendReviewDialog({
       setSubmitting(true);
       await manuscriptReviewApi.sendReviewToAuthor(manuscriptId, {
         allowRevision,
-        commentsForAuthor: multipleReviewers ? comments : undefined,
+        revisionType: allowRevision ? revisionType : undefined,
+        commentsForAuthor: comments,
         reviewerIds: multipleReviewers ? selectedReviewers : undefined,
       });
       toast.success("Review sent to author.");
       onOpenChange(false);
       onSent();
     } catch (err) {
-      console.error(err);
-      toast.error("Failed to send review to author.");
+      toast.error(getErrorMessage(err, "Failed to send review to author."));
     } finally {
       setSubmitting(false);
     }
@@ -71,7 +78,7 @@ export function SendReviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Send Review to Author</DialogTitle>
           <DialogDescription className="truncate">{manuscriptTitle}</DialogDescription>
@@ -90,6 +97,19 @@ export function SendReviewDialog({
             </div>
           </div>
 
+          {allowRevision && (
+            <div>
+              <label className="block text-sm font-medium mb-2">Size of the revision</label>
+              <div className="flex gap-3">
+                {(["minor", "major"] as const).map((type) => (
+                  <Button key={type} type="button" variant={revisionType === type ? "default" : "outline"} aria-pressed={revisionType === type} onClick={() => setRevisionType(type)} className="flex-1">
+                    {type === "minor" ? "Minor" : "Major"}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {multipleReviewers && (
             <div>
               <label className="block text-sm font-medium mb-2">Reviewer(s) to receive the revision</label>
@@ -104,30 +124,20 @@ export function SendReviewDialog({
             </div>
           )}
 
-          {multipleReviewers ? (
-            <div>
-              <label className="block text-sm font-medium mb-2">Comment for author</label>
-              <textarea
-                value={comments}
-                onChange={(e) => setComments(e.target.value)}
-                rows={6}
-                className="w-full p-3 border focus:ring-2 focus:ring-teal"
-                placeholder="Summarize the reviewer feedback for the author..."
-              />
-            </div>
-          ) : (
-            <div>
-              <label className="block text-sm font-medium mb-2">Comment for author</label>
-              <div className="bg-tint/50 border p-3 text-sm text-ink whitespace-pre-wrap max-h-40 overflow-y-auto">
-                {singleReviewerComment || (
-                  <span className="text-ph italic">This reviewer left no comment for the author.</span>
-                )}
-              </div>
-              <p className="text-xs text-soft mt-1">
-                Only one reviewer completed a review. Their existing comment will be sent as-is.
-              </p>
-            </div>
-          )}
+          <div>
+            <label className="block text-sm font-medium mb-2">Comment for author</label>
+            <textarea
+              value={comments}
+              onChange={(e) => setComments(e.target.value)}
+              rows={6}
+              className="w-full p-3 border focus:ring-2 focus:ring-teal"
+              placeholder="Summarize the reviewer feedback for the author..."
+            />
+            <p className="text-xs text-soft mt-1">
+              The author sees only what is written here.
+              {!multipleReviewers && " It starts as the reviewer’s comment; change it as you wish."}
+            </p>
+          </div>
         </div>
 
         <DialogFooter>

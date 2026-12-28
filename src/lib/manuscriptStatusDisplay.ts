@@ -28,3 +28,19 @@ export const AUTHOR_STATUS_BADGE_CLASS: Record<Manuscript["status"], string> = {
   revised: "bg-cyan-100 text-cyan-800 border-cyan-200",
   superseded: "bg-tint text-soft border-rule",
 };
+
+/** Whether the server will take a revised file now. */
+export const revisionOpen = (m: Pick<Manuscript, "status" | "revisionAllowed">) =>
+  m.status === "minor_revision" ||
+  m.status === "major_revision" ||
+  (m.status === "review_communicated" && !!m.revisionAllowed);
+
+export const authorStatusLabel = (
+  m: Pick<Manuscript, "status" | "revisionAllowed" | "revisionType">,
+) => {
+  if (m.status === "review_communicated" && m.revisionAllowed) {
+    if (m.revisionType === "minor") return AUTHOR_STATUS_LABELS.minor_revision;
+    if (m.revisionType === "major") return AUTHOR_STATUS_LABELS.major_revision;
+  }
+  return AUTHOR_STATUS_LABELS[m.status];
+};

@@ -60,9 +60,9 @@ top of the script) and no real email: each message is printed instead. Then
 - Fixed and merged 2026-12-28 in bmrgd-server: the upgraded packages (agenda 6, zod 4, mongodb 8 and others).
 - `npm test` there now wants MongoDB 8.3 and will download about 880 MB, unless `MONGOMS_SYSTEM_BINARY` points at
   an installed `mongod`.
-- **A revision asked for from Final Decisions or Override cannot be uploaded.** `minor_revision` and `major_revision`
-  answer 400 "not currently open for revision". Only Send Review with revision works. Tried on 2026-12-28.
-  Final Decisions no longer offers them; Override still does.
+- Fixed 2026-12-28 in bmrgd-server: a revision could not be uploaded after a Minor or Major Revision status.
+  Send Review now records `revisionType` and takes the editor's wording even with one review. Final Decisions offers
+  only Approve and Reject.
 - Send Review is accepted on an approved or rejected paper and replaces the decision. The dashboard hides the button.
 - Review details leave out reviewer ids, so All Reviews takes them from the list.
 - The review list and the editors' own assignments leave out `manuscriptNumber`; the dashboard looks it up.

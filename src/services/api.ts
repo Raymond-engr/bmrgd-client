@@ -384,6 +384,7 @@ export interface ReviewDetail {
 
 export interface SendReviewRequest {
   allowRevision: boolean;
+  revisionType?: "minor" | "major";
   commentsForAuthor?: string;
   reviewerIds?: string[];
 }

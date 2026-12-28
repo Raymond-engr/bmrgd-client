@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Loader2, ArrowLeft, Calendar, MessageSquare, UploadCloud, Link2 } from "lucide-react";
-import { AUTHOR_STATUS_LABELS, AUTHOR_STATUS_BADGE_CLASS } from "@/lib/manuscriptStatusDisplay";
+import { AUTHOR_STATUS_BADGE_CLASS, authorStatusLabel, revisionOpen } from "@/lib/manuscriptStatusDisplay";
 
 export default function AuthorManuscriptDetailPage() {
   const { manuscriptId } = useParams<{ manuscriptId: string }>();
@@ -105,7 +105,7 @@ export default function AuthorManuscriptDetailPage() {
 
   const previous = linkedManuscript(manuscript.revisedFrom);
   const next = linkedManuscript(manuscript.supersededBy);
-  const canSubmitRevision = manuscript.status === "review_communicated" && manuscript.revisionAllowed;
+  const canSubmitRevision = revisionOpen(manuscript);
 
   return (
     <AuthorLayout>
@@ -123,7 +123,7 @@ export default function AuthorManuscriptDetailPage() {
               </p>
             </div>
             <Badge className={`${AUTHOR_STATUS_BADGE_CLASS[manuscript.status]} border`}>
-              {AUTHOR_STATUS_LABELS[manuscript.status]}
+              {authorStatusLabel(manuscript)}
             </Badge>
           </div>
 
@@ -169,7 +169,7 @@ export default function AuthorManuscriptDetailPage() {
             {manuscript.reviewComments?.commentsForAuthor && (
               <div>
                 <h4 className="text-sm font-medium text-ink mb-2 flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-teal" /> Reviewer Feedback
+                  <MessageSquare className="h-4 w-4 text-teal" /> Editor&apos;s Comments
                 </h4>
                 <p className="text-sm bg-tint p-4 border border-rule whitespace-pre-line">
                   {manuscript.reviewComments.commentsForAuthor}

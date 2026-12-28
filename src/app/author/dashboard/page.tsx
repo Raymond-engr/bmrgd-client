@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, RefreshCw, FileText, Eye, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
-import { AUTHOR_STATUS_LABELS, AUTHOR_STATUS_BADGE_CLASS } from "@/lib/manuscriptStatusDisplay";
+import { AUTHOR_STATUS_BADGE_CLASS, authorStatusLabel, revisionOpen } from "@/lib/manuscriptStatusDisplay";
 
 export default function AuthorDashboardPage() {
   const { isAuthenticated } = useAuth();
@@ -128,7 +128,7 @@ export default function AuthorDashboardPage() {
                       <tr key={manuscript._id} className="border-b hover:bg-tint transition-colors">
                         <td className="px-4 py-3">
                           <p className="font-medium text-ink max-w-sm truncate">{manuscript.title}</p>
-                          {manuscript.status === "review_communicated" && manuscript.revisionAllowed && (
+                          {revisionOpen(manuscript) && (
                             <span className="inline-flex items-center gap-1 text-xs text-orange-600 mt-1">
                               <AlertCircle className="h-3 w-3" /> Revision requested
                             </span>
@@ -141,7 +141,7 @@ export default function AuthorDashboardPage() {
                         </td>
                         <td className="px-4 py-3">
                           <Badge className={`${AUTHOR_STATUS_BADGE_CLASS[manuscript.status]} border`}>
-                            {AUTHOR_STATUS_LABELS[manuscript.status]}
+                            {authorStatusLabel(manuscript)}
                           </Badge>
                         </td>
                         <td className="px-4 py-3 text-soft hidden md:table-cell">
