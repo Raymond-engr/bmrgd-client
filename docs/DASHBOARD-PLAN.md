@@ -56,6 +56,15 @@ top of the script) and no real email: each message is printed instead. Then
 - Connect any public page still on sample data, and turn sample data off by default.
 - Update `../bmrgd-kit/client-docs` and list what is still open.
 
+## Walkthrough, 2026-12-28
+Done twice in headless Chrome on the local API with sample data off: three reviews and an approval, then an override with
+no reviews. Submit, blind copy, assign, review, decide, fee paid or waived, volume, issue, publish and read all worked.
+Public pages showed both papers with their PDFs. Fixed here: search results read "Invalid Date", and a home page button
+was clipped on phones. Not walked: contact form, sending a revision (checked in group 6), invitations, email campaign.
+
+- A volume and an issue must exist before a paper can be published.
+- The public site keeps API answers for five minutes (the running head for an hour), so a new paper appears late.
+
 ## Found in the backend (not changed from here)
 
 - Fixed and merged 2026-12-28 in bmrgd-server: the upgraded packages (agenda 6, zod 4, mongodb 8 and others).
@@ -74,13 +83,16 @@ top of the script) and no real email: each message is printed instead. Then
   `coAuthorIds`. The page sends `keywords[]` and `coAuthorIds[]`.
 - Fixed and merged 2026-12-28 (PR #3): any signed-in author could read another paper's co-authors and complete an
   unfinished one.
-- Fixed 2026-12-28 on bmrgd-server branch `fix/reviewer-dashboard-names`, not yet pushed or merged:
-  `GET /reviewer/dashboard` sent reviewers the submitter's name and email and the original file name. Merge it before
-  any real reviewer signs in.
+- Fixed and merged 2026-12-28 (PR #4): `GET /reviewer/dashboard` sent reviewers the submitter's name and email and the
+  original file name.
 - Open: an uploaded Word file is kept as it is, so its document properties can still name the author. This applies to
   the copy without names, and to the author's own file when a paper is assigned on `confirmNoNames` alone.
-- Open: completing a co-author after a paper is approved does not add them to the article waiting for publication
-  (found by reading the code, not tested).
+- Open: a co-author sent without an email is left off the published paper unless completed before approval. Completing
+  them afterwards does not add them (seen in the walkthrough).
+- Open: a paper from this process publishes with no affiliations and no corresponding author, so "Authors and
+  affiliations" on the article page is empty.
+- Open: an override approval sends no email (the dashboard passes `silentUpdate: true`), so the author is not told the
+  paper was accepted or how to pay.
 - Open: `GET /reviewsys/statistics` stops counting a review as overdue once it is marked overdue (six weeks past the
   due date). The assignments page counts from the list instead.
 - Open: `save-progress` answers 404 for a review marked overdue, though it can still be submitted. The page hides Save.

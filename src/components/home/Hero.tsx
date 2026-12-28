@@ -10,7 +10,7 @@ import { HeroLens } from "./HeroLens";
 export function Hero({ paper, issueMonth }: { paper?: Paper; issueMonth?: string }) {
   const action = cn(
     button({ variant: "cream" }),
-    "max-tab:whitespace-nowrap max-tab:px-1 max-tab:text-[min(3.85vw,15px)]",
+    "max-tab:flex-auto max-tab:whitespace-nowrap max-tab:px-1 max-tab:text-[min(3.85vw,15px)]",
   );
 
   return (
@@ -29,7 +29,7 @@ export function Hero({ paper, issueMonth }: { paper?: Paper; issueMonth?: string
         <p className="mt-3 max-w-[27em] text-lg leading-[1.4] tab:mt-[26px] tab:text-[21px] tab:leading-[1.45]">
           {TAGLINE}. Peer reviewed, and open for anyone to read.
         </p>
-        <div className="mt-[18px] grid grid-cols-2 gap-2.5 tab:mt-[30px] tab:flex tab:flex-wrap tab:gap-3.5">
+        <div className="mt-[18px] flex flex-wrap gap-2.5 tab:mt-[30px] tab:gap-3.5">
           <Link href="/current-issue" className={action}>
             {issueMonth ? `Read the ${issueMonth} issue` : "Read the current issue"}
           </Link>

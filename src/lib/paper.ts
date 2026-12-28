@@ -74,16 +74,18 @@ const monthName = (iso: string): string =>
 export function toIssueMeta(issue: Issue, volume?: Volume): IssueMeta {
   const owner = volume ?? (typeof issue.volume === "object" ? issue.volume : undefined);
   const year = owner?.year ?? date(issue.publishDate).getUTCFullYear();
-  const month = monthName(issue.publishDate);
+  // Search results name an issue without its date, so it goes by its numbers.
+  const month = issue.publishDate ? monthName(issue.publishDate) : "";
+  const volumeNumber = owner?.volumeNumber ?? 1;
   return {
     id: issue._id,
     volumeId: owner?._id ?? (typeof issue.volume === "string" ? issue.volume : ""),
-    volumeNumber: owner?.volumeNumber ?? 1,
+    volumeNumber,
     number: issue.issueNumber,
     year,
     month,
-    label: `${month} ${year}`,
-    publishDate: issue.publishDate,
+    label: month ? `${month} ${year}` : `Volume ${volumeNumber}, Number ${issue.issueNumber}`,
+    publishDate: issue.publishDate ?? "",
     articleCount: issue.articleCount ?? 0,
   };
 }
