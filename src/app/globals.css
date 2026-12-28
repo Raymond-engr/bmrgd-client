@@ -1,0 +1,139 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-archivo), var(--font-archivo-ext), "Helvetica Neue", Arial, sans-serif;
+  --font-serif: var(--font-stix), var(--font-stix-ext), "Times New Roman", serif;
+}
+
+@theme {
+  /* Larger text sizes set the size only. Line height comes from the page, as in the prototype. */
+  --text-base--line-height: initial;
+  --text-lg--line-height: initial;
+  --text-xl--line-height: initial;
+  --text-2xl--line-height: initial;
+
+  /* Design tokens from the approved prototype */
+  --color-teal: #164a58;
+  --color-teal-deep: #0f3743;
+  --color-ink: #14242a;
+  --color-soft: #4a5f67;
+  --color-rule: #c6d1d4;
+  --color-tint: #e8eff0;
+  --color-cream: #dedec8;
+  --color-red: #9e1b20;
+
+  /* Supporting shades the prototype uses alongside them */
+  --color-ph: #586c74;
+  --color-dash: #7fa0a9;
+  --color-tint-rule: #b9c9cd;
+  --color-red-wash: #f3dadb;
+
+  /* tab: side columns return above the phone layout. desk: full desktop. */
+  --breakpoint-tab: 47.5625rem; /* 761px */
+  --breakpoint-desk: 68.8125rem; /* 1101px */
+
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Square corners everywhere. rounded-full still works for spinners. */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+}
+
+/* Names used by the shared UI components in the dashboards */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--background);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--background);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--color-teal);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--color-tint);
+  --color-secondary-foreground: var(--color-ink);
+  --color-muted: var(--color-tint);
+  --color-muted-foreground: var(--color-soft);
+  --color-accent: var(--color-tint);
+  --color-accent-foreground: var(--color-ink);
+  --color-destructive: var(--color-red);
+  --color-border: var(--color-rule);
+  --color-input: var(--color-rule);
+  --color-ring: var(--color-red);
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: var(--color-ink);
+}
+
+@utility wrap {
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: 20px;
+  @variant tab {
+    padding-inline: 40px;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--color-teal);
+    color: #fff;
+  }
+  [id] {
+    scroll-margin-top: 84px;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  label[for],
+  select,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-red);
+    outline-offset: 3px;
+  }
+  .on-teal :focus-visible {
+    outline-color: var(--color-cream);
+  }
+}
+
+/* Archive years fade in when opened */
+@theme {
+  --animate-settle: settle 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  @keyframes settle {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

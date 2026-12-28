@@ -1,0 +1,352 @@
+[
+  {
+    "field": "Pharmacy",
+    "people": [
+      {
+        "name": "Vincent Imieje, PhD",
+        "department": "Pharmaceutical Chemistry",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor O. Erharuyi",
+        "department": "Pharmaceutical Chemistry",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "G.O. Aghayere, PhD",
+        "department": "Pharmaceutical Chemistry",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor (Mrs) S.F. Usifoh",
+        "department": "Clinical Pharmacy and Pharmacy Practice",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor B.A. Ayinde",
+        "department": "Pharmacognosy",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor (Mrs) P. Osahon",
+        "department": "Clinical Pharmacy and Pharmacy Practice",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor (Mrs) F. Eichie",
+        "department": "Pharmaceutics and Pharmaceutical Technology",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor M. Uhumwangho",
+        "department": "Pharmaceutics and Pharmaceutical Technology",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor Ighodaro Igbe",
+        "department": "Pharmacology and Toxicology",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor (Mrs) O.J. Owolabi",
+        "department": "Pharmacology and Toxicology",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "O.H. Uwumarongie, PhD",
+        "department": "Pharmacognosy",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "J.O. Idiake, PhD",
+        "department": "Clinical Pharmacy and Pharmacy Practice",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor V. Odili",
+        "department": "Clinical Pharmacy and Pharmacy Practice",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor H. Okeri",
+        "department": "Pharmaceutical Chemistry",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor A.C. Oparah",
+        "department": "Clinical Pharmacy and Pharmacy Practice",
+        "institution": "University of Benin"
+      }
+    ]
+  },
+  {
+    "field": "Medicine and surgery",
+    "people": [
+      {
+        "name": "Okundayo Emuze, FWACS",
+        "department": "Surgery, University of Benin Teaching Hospital",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "C. Iwenjimije, FMCPH",
+        "department": "Health Services",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor K.C. Eze",
+        "department": "Radiology, Nnamdi Azikiwe University, Awka",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor G.B. Iyalomhe",
+        "department": "Pharmacology and Therapeutics, Ambrose Alli University, Ekpoma",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "M.E. Aghahowa, FRCS",
+        "department": "Surgery, Nile University of Nigeria, Abuja",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor I.O. Iribhogbe",
+        "department": "Pharmacology and Therapeutics, Ambrose Alli University, Ekpoma",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor F.A. Imarhiagbe",
+        "department": "Medicine",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor M.E. Enosolease",
+        "department": "Haematology and Blood Transfusion",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor W.O. Osarogiagbon",
+        "department": "Child Health",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor (Mrs) R.A. Ugiagbe",
+        "department": "Medicine",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor D.E. Obaseki",
+        "department": "Anatomic Pathology",
+        "institution": "University of Benin"
+      }
+    ]
+  },
+  {
+    "field": "Dentistry",
+    "people": [
+      {
+        "name": "Professor (Mrs) A.O. Ehizele",
+        "department": "Periodontics",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor (Mrs) Mercy Okoh",
+        "department": "Oral and Maxillofacial Pathology",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor O.N. Obuekwe",
+        "department": "Oral and Maxillofacial Surgery",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor E.D. Odai",
+        "department": "Oral and Maxillofacial Surgery, Clinical Pharmacology and Therapeutics",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor (Mrs) J.E. Enabulele",
+        "department": "Restorative Dentistry",
+        "institution": "University of Benin"
+      }
+    ]
+  },
+  {
+    "field": "Laboratory sciences",
+    "people": [
+      {
+        "name": "Professor M.A. Okunbowa",
+        "department": "Medical Laboratory Science",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Ifueko Moses-Otutu, PhD",
+        "department": "Medical Laboratory Science",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor Osaretin Igharo",
+        "department": "Medical Laboratory Science",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor H.B. Osadolor",
+        "department": "Medical Laboratory Science",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor E.O. Oshomoh",
+        "department": "Biomedical Science Laboratory Technology",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor E.E. Imarhiagbe",
+        "department": "Biomedical Science Laboratory Technology",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Efosa Bolaji Odigie, PhD",
+        "department": "Medical Laboratory Science",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "B.G. Ogunma, PhD",
+        "department": "Biomedical Science Laboratory Technology",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Engr. Professor J.O. Osarumwense",
+        "department": "Applied Chemical Science Laboratory Technology",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Ehizogie Adeyemi, PhD",
+        "department": "Medical Laboratory Science",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "O.E. Obaro-onzeyi, PhD",
+        "department": "Biomedical Science Laboratory Technology",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Peter Obaro-onzeyi, PhD",
+        "department": "Biomedical Science Laboratory Technology",
+        "institution": "University of Benin"
+      }
+    ]
+  },
+  {
+    "field": "Nursing, physiotherapy and anatomy",
+    "people": [
+      {
+        "name": "Professor (Mrs) R. Esewe",
+        "department": "Nursing Science",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor (Mrs) C.E. Omorogbe",
+        "department": "Nursing Science",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor F.U. Okafor",
+        "department": "Nursing Science",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor K.I. Oke",
+        "department": "Physiotherapy",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Chigozie O. Obaseki, PhD",
+        "department": "Physiotherapy",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "O.U. Idemudia, PhD",
+        "department": "Anatomy",
+        "institution": "University of Benin"
+      }
+    ]
+  },
+  {
+    "field": "Life sciences",
+    "people": [
+      {
+        "name": "Professor T. Odaro",
+        "department": "Plant Biology and Biotechnology",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor T.O.T. Imoobe",
+        "department": "Animal and Environmental Biology",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "O. Edo-Taiwo, PhD",
+        "department": "Animal and Environmental Biology",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor Elijah Ige Ohiain",
+        "department": "Microbiology, Niger Delta University",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "P.E. Akpeh, PhD",
+        "department": "Biochemistry",
+        "institution": "University of Benin"
+      }
+    ]
+  },
+  {
+    "field": "Veterinary medicine",
+    "people": [
+      {
+        "name": "Professor E.U. Ero",
+        "department": "Veterinary Surgery and Radiology",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "I.C. Egbuniwe, PhD",
+        "department": "Veterinary Physiology and Biochemistry",
+        "institution": "University of Benin"
+      }
+    ]
+  },
+  {
+    "field": "Public health, law and society",
+    "people": [
+      {
+        "name": "Samson O. Osagie, PhD",
+        "department": "Political Science",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor Damian Nwaneri",
+        "department": "Ponce Health Sciences University, St Louis, Missouri, USA",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor Patricia U. Ukaigwe",
+        "department": "Executive Director, UHEAL Charities, USA",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "O.O. Aina, PhD",
+        "department": "Deputy Director of Research, Nigerian Institute of Medical Research, Yaba, Lagos",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Professor E. Ehikhamenor",
+        "department": "Director, Centre for Forensic Programs and DNA Studies, University of Benin",
+        "institution": "University of Benin"
+      },
+      {
+        "name": "Nathaniel O. Koleoso, PhD",
+        "department": "Clinical Psychology, University of Benin Teaching Hospital",
+        "institution": "University of Benin"
+      }
+    ]
+  }
+]
