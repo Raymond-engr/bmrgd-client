@@ -72,6 +72,5 @@ top of the script) and no real email: each message is printed instead. Then
   list, up to 1000 papers.
 - A manual upload keeps a comma-separated keywords string as one keyword and drops a single co-author sent as
   `coAuthorIds`. The page sends `keywords[]` and `coAuthorIds[]`.
-- **Open, needs a fix in bmrgd-server:** the co-author routes check only that someone is signed in as an author. Any
-  author can read the co-authors of any paper by its id (confirmed with two test accounts), and by the code can also
-  complete another paper's unfinished co-author.
+- Fixed 2026-12-28 on bmrgd-server branch `fix/co-author-ownership`, not yet pushed or merged: any signed-in author
+  could read another paper's co-authors and complete an unfinished one.
