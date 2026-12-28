@@ -5,7 +5,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { AuthorLayout } from "@/components/authors/AuthorLayout";
-import { authorPortalApi, manuscriptApi, type AuthorDashboardManuscript } from "@/services/api";
+import { authorPortalApi, manuscriptApi, getErrorMessage, type AuthorDashboardManuscript } from "@/services/api";
+import { articleTypeLabel, FEE_LABELS } from "@/lib/journal";
 import { FileUpload } from "@/components/FileUpload";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -63,7 +64,7 @@ export default function AuthorManuscriptDetailPage() {
       }
     } catch (error) {
       console.error("Failed to submit revision:", error);
-      toast.error("Failed to submit revision");
+      toast.error(getErrorMessage(error, "Failed to submit revision"));
     } finally {
       setSubmitting(false);
     }
@@ -117,6 +118,9 @@ export default function AuthorManuscriptDetailPage() {
         <div className="bg-white border border-rule">
           <div className="px-4 py-5 sm:px-6 bg-tint border-b border-rule flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
+              <p className="text-xs font-semibold text-soft">
+                {[manuscript.manuscriptNumber, articleTypeLabel(manuscript.articleType)].filter(Boolean).join(" · ")}
+              </p>
               <h1 className="text-xl font-semibold text-ink">{manuscript.title}</h1>
               <p className="text-sm text-soft mt-1 flex items-center gap-1">
                 <Calendar className="h-4 w-4" /> Submitted {new Date(manuscript.createdAt).toLocaleDateString()}
@@ -139,6 +143,20 @@ export default function AuthorManuscriptDetailPage() {
                   <a href={`/author/dashboard/${next.id}`} className="inline-flex items-center gap-1 text-teal hover:underline">
                     <Link2 className="h-4 w-4" /> View your latest revision
                   </a>
+                )}
+              </div>
+            )}
+
+            {manuscript.status === "approved" && manuscript.payment && manuscript.payment.status !== "not_due" && (
+              <div className="border border-rule bg-tint p-4 text-sm">
+                <h4 className="font-medium text-ink">
+                  Publication fee: {FEE_LABELS[manuscript.payment.status].toLowerCase()}
+                </h4>
+                {manuscript.payment.status === "due" && (
+                  <p className="mt-1 text-soft">
+                    We email the payment details. Use {manuscript.manuscriptNumber ?? "your Manuscript ID"} as the payment
+                    reference, and reply to that email with your receipt.
+                  </p>
                 )}
               </div>
             )}
@@ -190,7 +208,7 @@ export default function AuthorManuscriptDetailPage() {
             )}
 
             {manuscript.status === "review_communicated" && !manuscript.revisionAllowed && (
-              <div className="bg-blue-50 border border-blue-200 p-4 text-sm text-blue-800">
+              <div className="bg-tint border border-rule p-4 text-sm text-ink">
                 No revision is needed at this time. A final decision will be communicated to you separately.
               </div>
             )}

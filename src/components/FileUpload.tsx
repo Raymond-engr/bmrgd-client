@@ -99,10 +99,10 @@ export function FileUpload({
       <div
         className={`border-2 border-dashed p-8 text-center transition-colors ${
           isDragging
-            ? 'border-blue-500 bg-blue-50'
+            ? 'border-teal bg-tint'
             : file
             ? 'border-green-500 bg-green-50'
-            : 'border-dash hover:border-blue-400'
+            : 'border-dash hover:border-teal'
         }`}
         onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
@@ -138,20 +138,20 @@ export function FileUpload({
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="w-12 h-12 bg-tint rounded-full flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 bg-tint flex items-center justify-center mx-auto">
               <Upload className="h-6 w-6 text-soft" />
             </div>
             <div>
               <label
                 htmlFor="file-upload"
-                className="cursor-pointer text-blue-600 hover:text-blue-800 font-semibold"
+                className="cursor-pointer text-teal hover:text-teal-deep font-semibold"
               >
                 Click to upload
               </label>
               <span className="text-soft"> or drag and drop</span>
             </div>
             <p className="text-xs text-soft">
-              {acceptedFileType.includes('word') ? 'DOCX' : 'File'} up to {maxFileSize}MB
+              {acceptedFileType.includes('word') ? 'DOC or DOCX' : 'File'} up to {maxFileSize}MB
             </p>
           </div>
         )}

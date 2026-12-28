@@ -44,15 +44,11 @@ top of the script) and no real email: each message is printed instead. Then
 | 4 | `admin/articles/publication/manual` | `createManualArticle` | Services that are off are refused | Yes |
 | 4 | `admin/articles/volume`, `issues`; `admin/email-campaign`, `jobs` | `volumeApi`, `issueApi`, `emailCampaignApi`, `failedJobsApi` | Check only | Yes |
 | 4 | `next.config.ts` | | Local image addresses in development only | Yes |
-| 5 Author | `author/dashboard`, `dashboard/[manuscriptId]` | `authorPortalApi.getDashboard`, `getManuscriptDetails`, `submitPostReviewRevision` | Number, type, payment status, `.doc/.docx` only | |
-| 5 | `author/co-authors` | `getCoAuthors`, `updateCoAuthor` | Check only | |
+| 5 Author | `author/dashboard`, `dashboard/[manuscriptId]` | `authorPortalApi.getDashboard`, `getManuscriptDetails`, `submitPostReviewRevision` | Number, type, payment status, `.doc/.docx` only | Yes |
+| 5 | `author/co-authors` | `getCoAuthors`, `updateCoAuthor` | Check only | Yes |
 | 6 Reviewer | `reviewer/dashboard`, `assignments`, `completed` | `getReviewerDashboard`, `getReviewerAssignments`, `getReviewerStatistics` | No author names; number not sent; hide reconciliation | |
 | 6 | `reviewer/assignments/[id]` | `getReviewById`, `submitReview`, `saveReviewProgress` | Fewer paper fields; revised file may be absent | |
 | 6 | `reviewer/review-guideline`, `admin/review-guideline` | | Share one component | |
-
-## Notes for group 5
-- The author dashboard's "needs revision" count only counts the `minor_revision` and `major_revision` statuses, not
-  papers sent back through Send Review.
 
 ## After the last group
 - Walk the whole path in the browser: submit, upload the blind copy, assign three reviewers, send three reviews,
@@ -76,3 +72,6 @@ top of the script) and no real email: each message is printed instead. Then
   list, up to 1000 papers.
 - A manual upload keeps a comma-separated keywords string as one keyword and drops a single co-author sent as
   `coAuthorIds`. The page sends `keywords[]` and `coAuthorIds[]`.
+- **Open, needs a fix in bmrgd-server:** the co-author routes check only that someone is signed in as an author. Any
+  author can read the co-authors of any paper by its id (confirmed with two test accounts), and by the code can also
+  complete another paper's unfinished co-author.

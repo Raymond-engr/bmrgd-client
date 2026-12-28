@@ -4,7 +4,7 @@ import { LoadError } from "@/components/LoadError";
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { AuthorLayout } from "@/components/authors/AuthorLayout";
-import { authorPortalApi, type AuthorDashboardManuscript, type CoAuthorRecord } from "@/services/api";
+import { authorPortalApi, getErrorMessage, type AuthorDashboardManuscript, type CoAuthorRecord } from "@/services/api";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Loader2, User, Mail, Pencil, CheckCircle, AlertCircle } from "lucide-react";
@@ -87,7 +87,7 @@ export default function ManageCoAuthorsPage() {
       loadCoAuthors(selectedManuscriptId);
     } catch (error) {
       console.error("Failed to update co-author:", error);
-      toast.error("Failed to update co-author");
+      toast.error(getErrorMessage(error, "Failed to update co-author"));
     } finally {
       setSaving(false);
     }
@@ -123,7 +123,7 @@ export default function ManageCoAuthorsPage() {
               </SelectTrigger>
               <SelectContent>
                 {manuscripts.map((m) => (
-                  <SelectItem key={m._id} value={m._id}>{m.title}</SelectItem>
+                  <SelectItem key={m._id} value={m._id}>{[m.manuscriptNumber, m.title].filter(Boolean).join(" · ")}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

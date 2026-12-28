@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, RefreshCw, FileText, Eye, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { AUTHOR_STATUS_BADGE_CLASS, authorStatusLabel, revisionOpen } from "@/lib/manuscriptStatusDisplay";
+import { articleTypeLabel } from "@/lib/journal";
 
 export default function AuthorDashboardPage() {
   const { isAuthenticated } = useAuth();
@@ -41,11 +42,11 @@ export default function AuthorDashboardPage() {
     return () => clearTimeout(timer);
   }, [loadDashboard]);
 
-  const decisionPendingCount =
-    (stats?.statusCounts?.review_communicated || 0) +
-    (stats?.statusCounts?.in_reconciliation || 0) +
-    (stats?.statusCounts?.under_review || 0);
-  const needsRevisionCount = (stats?.statusCounts?.minor_revision || 0) + (stats?.statusCounts?.major_revision || 0);
+  // Counted from the papers: Send Review leaves the status at review_communicated
+  const needsRevisionCount = manuscripts.filter(revisionOpen).length;
+  const decisionPendingCount = manuscripts.filter(
+    (m) => !revisionOpen(m) && ["under_review", "in_reconciliation", "review_communicated"].includes(m.status),
+  ).length;
 
   if (isLoading) {
     return (
@@ -105,7 +106,7 @@ export default function AuthorDashboardPage() {
                 <thead className="bg-tint/50">
                   <tr className="border-b">
                     <th className="px-4 py-3 text-left font-medium text-ink">Title</th>
-                    <th className="px-4 py-3 text-left font-medium text-ink">Status</th>
+                    <th className="px-4 py-3 text-left font-medium text-ink hidden sm:table-cell">Status</th>
                     <th className="px-4 py-3 text-left font-medium text-ink hidden md:table-cell">Last Updated</th>
                     <th className="px-4 py-3 text-left font-medium text-ink">Actions</th>
                   </tr>
@@ -127,7 +128,18 @@ export default function AuthorDashboardPage() {
                     manuscripts.map((manuscript) => (
                       <tr key={manuscript._id} className="border-b hover:bg-tint transition-colors">
                         <td className="px-4 py-3">
-                          <p className="font-medium text-ink max-w-sm truncate">{manuscript.title}</p>
+                          <p className="font-medium text-ink max-w-sm line-clamp-2">{manuscript.title}</p>
+                          <p className="text-xs text-soft">
+                            {[manuscript.manuscriptNumber, articleTypeLabel(manuscript.articleType)].filter(Boolean).join(" · ")}
+                          </p>
+                          <Badge className={`${AUTHOR_STATUS_BADGE_CLASS[manuscript.status]} border mt-1 sm:hidden`}>
+                            {authorStatusLabel(manuscript)}
+                          </Badge>
+                          {manuscript.status === "approved" && manuscript.payment?.status === "due" && (
+                            <span className="flex items-center gap-1 text-xs font-semibold text-orange-600 mt-1">
+                              <AlertCircle className="h-3 w-3" /> Publication fee due
+                            </span>
+                          )}
                           {revisionOpen(manuscript) && (
                             <span className="inline-flex items-center gap-1 text-xs text-orange-600 mt-1">
                               <AlertCircle className="h-3 w-3" /> Revision requested
@@ -139,7 +151,7 @@ export default function AuthorDashboardPage() {
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 hidden sm:table-cell">
                           <Badge className={`${AUTHOR_STATUS_BADGE_CLASS[manuscript.status]} border`}>
                             {authorStatusLabel(manuscript)}
                           </Badge>
