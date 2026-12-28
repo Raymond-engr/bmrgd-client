@@ -238,7 +238,7 @@ export default function ManuscriptReviewersPage() {
                 {isCheckingOverdue ? 'Checking...' : 'Check Overdue'}
               </button>
 
-              <div className="bg-white px-3 py-2 shadow-sm border w-full sm:w-auto">
+              <div className="bg-white px-3 py-2 border w-full sm:w-auto">
                 <div className="flex items-center space-x-2">
                   <Users className="h-5 w-5 text-teal" />
                   <span className="text-sm font-medium text-ink">
@@ -285,7 +285,7 @@ export default function ManuscriptReviewersPage() {
           )}
 
           {/* Search and Filter Bar */}
-          <div className="bg-white shadow p-4 mb-6">
+          <div className="bg-white p-4 mb-6">
             <div className="flex flex-col gap-3">
               <div className="relative w-full">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-ph h-5 w-5" />
@@ -320,7 +320,7 @@ export default function ManuscriptReviewersPage() {
               <Loader2 className="h-8 w-8 animate-spin text-teal" />
             </div>
           ) : (
-            <div className="bg-white shadow overflow-hidden">
+            <div className="bg-white overflow-hidden">
               <div className="divide-y divide-rule">
                 {filteredReviewers.length === 0 ? (
                   <div className="p-8 text-center">
@@ -403,7 +403,7 @@ export default function ManuscriptReviewersPage() {
       {/* Reviewer Details Modal */}
       {showDetails && (
         <div className="fixed inset-0 bg-soft bg-opacity-50 overflow-y-auto h-full w-full z-50 p-4">
-          <div className="relative mx-auto w-full max-w-4xl bg-white shadow-lg mt-8">
+          <div className="relative mx-auto w-full max-w-4xl bg-white mt-8">
             {/* Modal Header */}
             <div className="sticky top-0 flex items-center justify-between p-4 sm:p-6 border-b bg-white">
               <h2 className="text-xl sm:text-2xl font-bold text-ink truncate">

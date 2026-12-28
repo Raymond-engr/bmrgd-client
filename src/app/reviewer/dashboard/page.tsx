@@ -122,7 +122,7 @@ const ReviewerDashboard: React.FC = () => {
               <button
                 onClick={handleRefresh}
                 disabled={refreshing}
-                className="flex items-center justify-center px-4 py-2 bg-white shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50 w-full sm:w-auto"
+                className="flex items-center justify-center px-4 py-2 bg-white transition-all duration-200 disabled:opacity-50 w-full sm:w-auto"
               >
                 <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
                 Refresh
@@ -132,7 +132,7 @@ const ReviewerDashboard: React.FC = () => {
 
           {/* Statistics Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6 md:mb-8">
-            <div className="bg-white shadow-lg p-4 md:p-6 border-l-4 border-l-teal">
+            <div className="bg-white p-4 md:p-6 border-l-4 border-l-teal">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs md:text-sm font-medium text-soft">Total Assigned</p>
@@ -144,7 +144,7 @@ const ReviewerDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white shadow-lg p-4 md:p-6 border-l-4 border-l-blue-500">
+            <div className="bg-white p-4 md:p-6 border-l-4 border-l-blue-500">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs md:text-sm font-medium text-soft">Pending</p>
@@ -156,7 +156,7 @@ const ReviewerDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white shadow-lg p-4 md:p-6 border-l-4 border-l-green-500">
+            <div className="bg-white p-4 md:p-6 border-l-4 border-l-green-500">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs md:text-sm font-medium text-soft">Completed</p>
@@ -168,7 +168,7 @@ const ReviewerDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white shadow-lg p-4 md:p-6 border-l-4 border-l-red-500">
+            <div className="bg-white p-4 md:p-6 border-l-4 border-l-red-500">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs md:text-sm font-medium text-soft">Overdue</p>
@@ -182,7 +182,7 @@ const ReviewerDashboard: React.FC = () => {
           </div>
 
           {/* Quick Stats Footer */}
-          <div className="bg-white shadow-lg p-4 md:p-6">
+          <div className="bg-white p-4 md:p-6">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 text-center">
               <div className="p-4 bg-tint">
                 <p className="text-xl md:text-2xl font-bold text-teal">

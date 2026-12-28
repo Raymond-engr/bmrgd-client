@@ -4,7 +4,7 @@ import { JOURNAL_EMAIL, JOURNAL_NAME, PUBLISHER } from "@/lib/journal";
 export function ReviewGuidelines() {
   return (
     <div className="min-h-screen p-4 md:p-6 lg:p-8">
-        <div className="max-w-5xl mx-auto bg-white shadow-lg">
+        <div className="max-w-5xl mx-auto bg-white">
             {/* Header */}
             <div className="border-b border-ink p-6 md:p-8">
                 <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-2">Manuscript Review Guidelines</h1>

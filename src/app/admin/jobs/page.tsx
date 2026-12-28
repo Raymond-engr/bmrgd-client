@@ -287,7 +287,7 @@ export default function FailedJobsPage() {
         {/* Statistics Cards */}
         {statistics && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card className="border-teal/20 hover:shadow-lg transition-shadow">
+            <Card className="border-teal/20 transition-shadow">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
@@ -301,7 +301,7 @@ export default function FailedJobsPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-teal/20 hover:shadow-lg transition-shadow">
+            <Card className="border-teal/20 transition-shadow">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
@@ -316,7 +316,7 @@ export default function FailedJobsPage() {
             </Card>
 
             {statistics.failedByType.map((item) => (
-              <Card key={item._id} className="border-teal/20 hover:shadow-lg transition-shadow">
+              <Card key={item._id} className="border-teal/20 transition-shadow">
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
@@ -399,7 +399,7 @@ export default function FailedJobsPage() {
             jobs.map((job) => (
               <Card
                 key={job._id}
-                className={`border-2 transition-all duration-200 hover:shadow-xl ${
+                className={`border-2 transition-all duration-200 ${
                   job.resolved
                     ? "border-green-200 bg-green-50/50"
                     : "border-red-200 bg-red-50/50"

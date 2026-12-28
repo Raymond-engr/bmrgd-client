@@ -53,7 +53,7 @@ const ManuscriptDiscrepancyAlert = ({ conflictingReviews }: ManuscriptDiscrepanc
   const colors = severityColors[severity];
 
   return (
-    <div className={`${colors.bg} border-l-4 ${colors.border} shadow-md p-4 sm:p-6 mb-6`}>
+    <div className={`${colors.bg} border-l-4 ${colors.border} p-4 sm:p-6 mb-6`}>
       <div className="flex items-start">
         <div className="flex-shrink-0">
           <AlertTriangle className={`h-5 w-5 sm:h-6 sm:w-6 ${colors.icon}`} />

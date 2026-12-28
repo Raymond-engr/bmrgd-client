@@ -108,7 +108,7 @@ export default function AdminDashboard() {
             <>
               {/* Summary Cards */}
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-                <div className="bg-white overflow-hidden shadow border-l-4 border-teal">
+                <div className="bg-white overflow-hidden border-l-4 border-teal">
                   <div className="p-5">
                     <div className="flex items-center">
                       <div className="flex-shrink-0 bg-tint p-3">
@@ -126,7 +126,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-white overflow-hidden shadow border-l-4 border-blue-500">
+                <div className="bg-white overflow-hidden border-l-4 border-blue-500">
                   <div className="p-5">
                     <div className="flex items-center">
                       <div className="flex-shrink-0 bg-blue-100 p-3">
@@ -146,7 +146,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-white overflow-hidden shadow border-l-4 border-green-500">
+                <div className="bg-white overflow-hidden border-l-4 border-green-500">
                   <div className="p-5">
                     <div className="flex items-center">
                       <div className="flex-shrink-0 bg-green-100 p-3">
@@ -166,7 +166,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-white overflow-hidden shadow border-l-4 border-orange-500">
+                <div className="bg-white overflow-hidden border-l-4 border-orange-500">
                   <div className="p-5">
                     <div className="flex items-center">
                       <div className="flex-shrink-0 bg-orange-100 p-3">
@@ -190,7 +190,7 @@ export default function AdminDashboard() {
               {/* Charts Row */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
                 {/* Bar Chart */}
-                <div className="bg-white shadow p-6">
+                <div className="bg-white p-6">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-lg font-medium text-ink">Manuscripts by Status</h2>
                     <TrendingUp className="h-5 w-5 text-teal" />
@@ -225,7 +225,7 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Pie Chart */}
-                <div className="bg-white shadow p-6">
+                <div className="bg-white p-6">
                   <h2 className="text-lg font-medium text-ink mb-4">Status Distribution</h2>
                   <div className="h-80 flex items-center justify-center">
                     <ResponsiveContainer width="100%" height="100%">
@@ -255,7 +255,7 @@ export default function AdminDashboard() {
               </div>
 
               {/* Quick Actions */}
-              <div className="bg-white shadow p-6">
+              <div className="bg-white p-6">
                 <h2 className="text-lg font-medium text-ink mb-4">Quick Actions</h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <button

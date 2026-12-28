@@ -379,7 +379,7 @@ const confirmDelete = async () => {
                 {filteredPending.map((article) => (
                   <Card
                     key={article._id}
-                    className="border-teal/20 hover:shadow-lg transition-shadow"
+                    className="border-teal/20 transition-shadow"
                   >
                     <CardContent className="p-6">
                       <div className="flex flex-col lg:flex-row gap-4 justify-between">
@@ -474,7 +474,7 @@ const confirmDelete = async () => {
   ) : (
     <div className="grid gap-3">
       {filteredManual.map((article) => (
-        <Card key={article._id} className="border-teal/20 hover:shadow-md transition-shadow">
+        <Card key={article._id} className="border-teal/20 transition-shadow">
           <CardContent className="p-4">
             <div className="flex flex-col sm:flex-row gap-3 justify-between">
               <div className="flex-1 min-w-0">

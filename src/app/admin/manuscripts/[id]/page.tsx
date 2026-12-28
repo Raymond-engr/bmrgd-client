@@ -12,7 +12,6 @@ import {
 import { articleTypeLabel } from '@/lib/journal';
 import { downloadFile } from '@/lib/download';
 import { Button } from '@/components/ui/button';
-import { Toaster } from "sonner";
 
 export default function ManuscriptDetailPage() {
   const { id } = useParams();
@@ -132,7 +131,7 @@ export default function ManuscriptDetailPage() {
             </div>
           ) : manuscript ? (
             <>
-              <div className="bg-white shadow overflow-hidden border border-rule">
+              <div className="bg-white overflow-hidden border border-rule">
                 {/* Header Section */}
                 <div className="px-4 py-5 sm:px-6 bg-tint border-b border-rule">
                   <div className="flex flex-col md:flex-row md:items-center md:justify-between">
@@ -342,7 +341,7 @@ export default function ManuscriptDetailPage() {
                   )}
 
 {manuscript.revisedPdfFile && (
-  <div className="bg-white shadow-sm border p-4 sm:p-6 mb-6">
+  <div className="bg-white border p-4 sm:p-6 mb-6">
     <h2 className="text-lg font-semibold text-ink mb-4">Revision Information</h2>
     
     <div className="space-y-4">
@@ -415,7 +414,7 @@ export default function ManuscriptDetailPage() {
 
             </>
           ) : (
-            <div className="bg-white shadow overflow-hidden p-6 text-center border border-rule">
+            <div className="bg-white overflow-hidden p-6 text-center border border-rule">
               <FileText className="h-12 w-12 text-ph mx-auto mb-4" />
               <h3 className="text-lg font-medium text-ink">Manuscript not found</h3>
               <p className="mt-1 text-soft">The manuscript you&apos;re looking for doesn&apos;t exist or has been removed.</p>
@@ -432,7 +431,6 @@ export default function ManuscriptDetailPage() {
         </div>
       </div>
       
-      <Toaster />
     </AdminLayout>
   );
 };

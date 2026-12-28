@@ -22,6 +22,7 @@ interface User {
   name: string;
   email: string;
   role: string;
+  roles?: string[];
 }
 
 interface AuthContextType {
@@ -90,7 +91,7 @@ export const AuthProvider = ({ children, userType }: AuthProviderProps) => {
         // Verify the user role matches the expected type
         const expectedRole = userType === "author" ? "author" : userType;
         if (parsedUser.role !== expectedRole) {
-          await clearAllData();
+          // Signed in as another role. Keep that session until they sign in here.
           setUser(null);
           return false;
         }
@@ -99,7 +100,7 @@ export const AuthProvider = ({ children, userType }: AuthProviderProps) => {
         const response = await authApi.verifyToken();
 
         if (response.success && response.user.id === parsedUser.id) {
-          setUser(parsedUser);
+          setUser({ ...parsedUser, roles: response.user.roles });
           return true;
         }
 
@@ -178,23 +179,8 @@ export const AuthProvider = ({ children, userType }: AuthProviderProps) => {
     } catch (err: unknown) {
       let errorMessage = 'An error occurred during login.';
 
-      const authErrorMessages = [
-        'Access denied: Admin privileges required',
-        'Access denied: author privileges required',
-        'Access denied: Reviewer privileges required',
-        'No account found with this email address',
-        'Incorrect password',
-      ];
-
       const error = err as { response?: { data?: { message?: string } }, message?: string };
-
-      if (error?.response?.data?.message && authErrorMessages.includes(error.response.data.message)) {
-        errorMessage = 'Invalid credentials';
-      } else if (error?.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      } else if (error.message) {
-        errorMessage = error.message;
-      }
+      errorMessage = error.response?.data?.message || error.message || errorMessage;
 
       console.error('Login error:', err);
       setError(errorMessage);

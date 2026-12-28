@@ -131,13 +131,13 @@ export default function DecisionsPage() {
         )}
 
         {loadError && !isLoading && (
-          <div className="bg-white shadow">
+          <div className="bg-white">
             <LoadError message="The manuscripts awaiting a decision did not load." onRetry={loadManuscripts} />
           </div>
         )}
 
         {/* Desktop View */}
-        <div className={`hidden bg-white shadow overflow-hidden ${loadError ? "" : "md:block"}`}>
+        <div className={`hidden bg-white overflow-hidden ${loadError ? "" : "md:block"}`}>
           <table className="min-w-full divide-y divide-rule">
             <thead className="bg-tint/50">
               <tr>
@@ -227,7 +227,7 @@ export default function DecisionsPage() {
         </div>
 
         {/* Mobile View */}
-        <div className={`divide-y divide-rule bg-white shadow md:hidden ${loadError ? "hidden" : ""}`}>
+        <div className={`divide-y divide-rule bg-white md:hidden ${loadError ? "hidden" : ""}`}>
           {!isLoading && manuscripts.length === 0 ? (
             <div className="px-4 py-8 text-center">
               <FileText className="mx-auto h-12 w-12 text-ph mb-3" />
@@ -324,7 +324,7 @@ export default function DecisionsPage() {
       {/* Decision Dialog */}
       {showDecisionDialog && selectedManuscript && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-white max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <h2 className="text-xl font-bold text-ink mb-4">
                 {decision === 'approved' ? 'Approve Manuscript' : 

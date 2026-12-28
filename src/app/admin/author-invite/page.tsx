@@ -19,7 +19,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 
 interface Invitation {
@@ -340,7 +340,7 @@ export default function AuthorInvitationsPage() {
         </div>
 
         {/* Invitations Card */}
-        <Card className="shadow-lg border border-rule pt-0">
+        <Card className="border border-rule pt-0">
           <CardHeader className="bg-tint border-b border-rule pt-6">
             <CardTitle className="text-xl text-ink flex items-center gap-2">
               <Mail className="h-5 w-5 text-teal" />
@@ -483,7 +483,7 @@ export default function AuthorInvitationsPage() {
             <DialogHeader>
               <DialogTitle>Add Author Profile</DialogTitle>
               <DialogDescription>
-                Create a new author profile directly. The author will receive login credentials by email.
+                Add a author directly. A new person is emailed sign-in details. Someone who already has an account keeps their password and is sent a sign-in link.
               </DialogDescription>
             </DialogHeader>
 
@@ -720,8 +720,8 @@ export default function AuthorInvitationsPage() {
             <DialogHeader>
               <DialogTitle>Are you sure?</DialogTitle>
               <DialogDescription>
-                This action cannot be undone. This will permanently delete the invitation for{" "}
-                <strong>{deletingInvitation?.email}</strong>.
+                This removes <strong>{deletingInvitation?.email}</strong> as an author. An account with no other
+                role is deleted, and that cannot be undone.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -736,7 +736,6 @@ export default function AuthorInvitationsPage() {
         </Dialog>
       </div>
       
-      <Toaster />
     </AdminLayout>
   );
 } 

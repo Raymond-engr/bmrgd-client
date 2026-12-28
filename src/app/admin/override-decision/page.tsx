@@ -222,7 +222,7 @@ export default function OverrideDecisionPage() {
         </div>
 
         {/* Status Flow Visualization */}
-        <div className="bg-white shadow-sm border p-6 mb-6">
+        <div className="bg-white border p-6 mb-6">
           <h2 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
             <Info className="h-5 w-5 text-blue-600" />
             Manuscript Status Flow
@@ -259,7 +259,7 @@ export default function OverrideDecisionPage() {
         </div>
 
         {/* Search Section */}
-        <div className="bg-white shadow-sm border p-6 mb-6">
+        <div className="bg-white border p-6 mb-6">
           <h2 className="text-lg font-semibold text-ink mb-4">Search Manuscript</h2>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ph" />

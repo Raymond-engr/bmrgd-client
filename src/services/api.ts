@@ -16,7 +16,10 @@ export interface LoginResponse {
     id: string;
     name: string;
     email: string;
+    /** The role signed in as. A token works only for it. */
     role: string;
+    /** Every role the account holds. */
+    roles: string[];
   };
 }
 
@@ -40,6 +43,7 @@ export interface VerifyTokenResponse {
   user: {
     id: string;
     role: string;
+    roles: string[];
   };
 }
 

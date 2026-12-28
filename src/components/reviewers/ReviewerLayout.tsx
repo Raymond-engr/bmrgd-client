@@ -7,6 +7,7 @@ import { useAuth, withReviewerAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Brand } from "@/components/Brand";
+import { SwitchRole } from "@/components/account/SwitchRole";
 import {
   LayoutDashboard,
   LogOut,
@@ -101,7 +102,7 @@ function ReviewerLayoutComponent({ children }: ReviewerLayoutProps) {
       {/* Mobile overlay */}
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 bg-soft bg-opacity-75 z-40 lg:hidden"
+          className="fixed inset-0 bg-ink/50 z-40 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
           aria-hidden="true"
         />
@@ -171,6 +172,7 @@ function ReviewerLayoutComponent({ children }: ReviewerLayoutProps) {
           </nav>
 
           <nav className="space-y-1">
+            <SwitchRole to="author" />
 
             <button
               onClick={() => {
@@ -256,6 +258,7 @@ function ReviewerLayoutComponent({ children }: ReviewerLayoutProps) {
           </nav>
 
           <nav className="space-y-1">
+            <SwitchRole to="author" collapsed={isCollapsed} />
 
             <button
               onClick={logoutItem.action}
@@ -276,7 +279,7 @@ function ReviewerLayoutComponent({ children }: ReviewerLayoutProps) {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Mobile Header */}
-        <div className="lg:hidden bg-white border-b border-rule px-4 py-3 flex items-center justify-between shadow-sm">
+        <div className="lg:hidden bg-white border-b border-rule px-4 py-3 flex items-center justify-between">
           <button
             id="mobile-menu-button"
             type="button"

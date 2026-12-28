@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, RefreshCw, FileText, Eye, AlertCircle } from "lucide-react";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { AUTHOR_STATUS_LABELS, AUTHOR_STATUS_BADGE_CLASS } from "@/lib/manuscriptStatusDisplay";
 
 export default function AuthorDashboardPage() {
@@ -92,7 +92,7 @@ export default function AuthorDashboardPage() {
           </Card>
         </div>
 
-        <Card className="shadow-lg border border-rule pt-0">
+        <Card className="border border-rule pt-0">
           <CardHeader className="bg-tint border-b border-rule pt-6">
             <CardTitle className="text-xl text-ink flex items-center gap-2">
               <FileText className="h-5 w-5 text-teal" />
@@ -164,7 +164,6 @@ export default function AuthorDashboardPage() {
           </CardContent>
         </Card>
       </div>
-      <Toaster />
     </AuthorLayout>
   );
 }

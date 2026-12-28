@@ -195,7 +195,7 @@ const AdminAssignments: React.FC = () => {
             </div>
             <button
               onClick={fetchData}
-              className="inline-flex items-center justify-center px-4 py-2 bg-white shadow-md hover:shadow-lg transition-shadow w-full md:w-auto"
+              className="inline-flex items-center justify-center px-4 py-2 bg-white transition-shadow w-full md:w-auto"
             >
               <RefreshCw className="w-4 h-4 mr-2" />
               Refresh
@@ -207,7 +207,7 @@ const AdminAssignments: React.FC = () => {
         {statistics && (
           <div className="max-w-7xl mx-auto mb-6 md:mb-8">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-              <div className="bg-white shadow-md p-4 md:p-6 hover:shadow-lg transition-shadow">
+              <div className="bg-white p-4 md:p-6 transition-shadow">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs md:text-sm font-medium text-soft">Total Assigned</p>
@@ -219,7 +219,7 @@ const AdminAssignments: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white shadow-md p-4 md:p-6 hover:shadow-lg transition-shadow">
+              <div className="bg-white p-4 md:p-6 transition-shadow">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs md:text-sm font-medium text-soft">Completed</p>
@@ -231,7 +231,7 @@ const AdminAssignments: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white shadow-md p-4 md:p-6 hover:shadow-lg transition-shadow">
+              <div className="bg-white p-4 md:p-6 transition-shadow">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs md:text-sm font-medium text-soft">Pending</p>
@@ -243,7 +243,7 @@ const AdminAssignments: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white shadow-md p-4 md:p-6 hover:shadow-lg transition-shadow">
+              <div className="bg-white p-4 md:p-6 transition-shadow">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs md:text-sm font-medium text-soft">Overdue</p>
@@ -260,7 +260,7 @@ const AdminAssignments: React.FC = () => {
 
         {/* Filters and Search */}
         <div className="max-w-7xl mx-auto mb-6">
-          <div className="bg-white shadow-md p-4 md:p-6">
+          <div className="bg-white p-4 md:p-6">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full lg:w-auto">
                 <div className="flex items-center gap-2">
@@ -299,7 +299,7 @@ const AdminAssignments: React.FC = () => {
         {/* Assignments List */}
         <div className="max-w-7xl mx-auto">
           {filteredAssignments.length === 0 ? (
-            <div className="bg-white shadow-md p-8 md:p-12 text-center">
+            <div className="bg-white p-8 md:p-12 text-center">
               <FileText className="w-12 h-12 md:w-16 md:h-16 text-dash mx-auto mb-4" />
               <h3 className="text-base md:text-lg font-medium text-ink mb-2">No assignments found</h3>
               <p className="text-sm md:text-base text-soft">
@@ -317,7 +317,7 @@ const AdminAssignments: React.FC = () => {
                 return (
                   <div
                     key={assignment._id}
-                    className={`bg-white shadow-md hover:shadow-lg transition-all duration-200 border-l-4 ${getPriorityColor(priority)}`}
+                    className={`bg-white transition-all duration-200 border-l-4 ${getPriorityColor(priority)}`}
                   >
                     <div className="p-4 md:p-6">
                       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">

@@ -224,7 +224,7 @@ export default function VolumesManagementPage() {
               resetForm();
               setShowDialog(true);
             }}
-            className="bg-teal hover:bg-teal-deep text-white shadow-lg"
+            className="bg-teal hover:bg-teal-deep text-white"
           >
             <PlusCircle className="mr-2 h-4 w-4" />
             Create Volume
@@ -245,7 +245,7 @@ export default function VolumesManagementPage() {
             volumes.map((volume) => (
               <Card
                 key={volume._id}
-                className="group hover:shadow-xl transition-all duration-300 border-teal/20 hover:border-teal"
+                className="group transition-all duration-300 border-teal/20 hover:border-teal"
               >
                 <CardContent className="p-0">
                   <div className="aspect-[3/4] bg-teal/10 relative overflow-hidden">

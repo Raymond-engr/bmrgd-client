@@ -10,7 +10,7 @@ import { downloadFile } from '@/lib/download';
 import { Loader2, FileText, Filter, ArrowUpDown, Eye, RefreshCw, MoreVertical, User, Users, Search, CheckCircle, UserPlus, AlertCircle, Building2, ChevronDown, ChevronRight, Download } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FileUpload } from '@/components/FileUpload';
 import { Input } from '@/components/ui/input';
@@ -627,7 +627,7 @@ useEffect(() => {
               <h1 className="text-2xl font-semibold text-ink">Manuscripts</h1>
               <button
                 onClick={refreshData}
-                className="flex items-center px-3 py-2 border border-dash shadow-sm text-sm font-medium text-ink bg-white hover:bg-tint/50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal"
+                className="flex items-center px-3 py-2 border border-dash text-sm font-medium text-ink bg-white hover:bg-tint/50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal"
               >
                 <RefreshCw className="h-4 w-4 mr-2" />
                 Refresh
@@ -657,7 +657,7 @@ useEffect(() => {
   
   {/* Search Results Dropdown */}
   {showSearchResults && searchResults.length > 0 && (
-    <div className="absolute z-10 mt-2 w-full bg-white border border-rule shadow-lg max-h-96 overflow-y-auto">
+    <div className="absolute z-10 mt-2 w-full bg-white border border-rule max-h-96 overflow-y-auto">
       <div className="p-2 border-b bg-tint/50">
         <p className="text-sm text-soft">
           Found {searchResults.length} result{searchResults.length !== 1 ? 's' : ''}
@@ -691,14 +691,14 @@ useEffect(() => {
   )}
   
   {showSearchResults && searchResults.length === 0 && !isSearching && (
-    <div className="absolute z-10 mt-2 w-full bg-white border border-rule shadow-lg p-4 text-center text-soft">
+    <div className="absolute z-10 mt-2 w-full bg-white border border-rule p-4 text-center text-soft">
       No manuscripts found matching &quot;{searchQuery}&quot;
     </div>
   )}
 </div>
             
             {/* Filters */}
-            <div className="mb-6 bg-white p-4 shadow-sm border border-rule">
+            <div className="mb-6 bg-white p-4 border border-rule">
               <div className="flex flex-col md:flex-row items-start gap-4">
                 <div className="flex items-center">
                   <Filter className="text-ph mr-2 h-5 w-5" />
@@ -715,7 +715,7 @@ useEffect(() => {
                       name="status"
                       value={filters.status}
                       onChange={handleFilterChange}
-                      className="w-full border border-dash py-2 px-3 text-sm shadow-sm focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+                      className="w-full border border-dash py-2 px-3 text-sm focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
                     >
                       <option value="">All Statuses</option>
                       <option value="submitted">Submitted</option>
@@ -738,7 +738,7 @@ useEffect(() => {
                       name="faculty"
                       value={filters.faculty}
                       onChange={handleFilterChange}
-                      className="w-full border border-dash py-2 px-3 text-sm shadow-sm focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+                      className="w-full border border-dash py-2 px-3 text-sm focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
                     >
                       <option value="">All Faculties</option>
                       {faculties.map((faculty) => (
@@ -758,7 +758,7 @@ useEffect(() => {
                       name="sort"
                       value={filters.sort}
                       onChange={handleFilterChange}
-                      className="w-full border border-dash py-2 px-3 text-sm shadow-sm focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
+                      className="w-full border border-dash py-2 px-3 text-sm focus:border-teal focus:outline-none focus:ring-1 focus:ring-teal"
                     >
                       <option value="createdAt">Submission Date</option>
                       <option value="title">Title</option>
@@ -771,7 +771,7 @@ useEffect(() => {
             </div>
             
             {/* Manuscripts Table */}
-            <div className="bg-white shadow overflow-hidden border border-rule">
+            <div className="bg-white overflow-hidden border border-rule">
               {isLoading ? (
                 <div className="flex justify-center items-center h-64">
                   <Loader2 className="h-8 w-8 animate-spin text-teal" />
@@ -1008,7 +1008,6 @@ useEffect(() => {
           </div>
       </div>
 
-      <Toaster />
 
       {/* Assign Reviewer Modal */}
       {showAssignReviewerModal && (

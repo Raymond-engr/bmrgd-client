@@ -207,7 +207,7 @@ export default function IssuesManagementPage() {
               resetForm();
               setShowDialog(true);
             }}
-            className="bg-teal hover:bg-teal-deep text-white shadow-lg"
+            className="bg-teal hover:bg-teal-deep text-white"
           >
             <PlusCircle className="mr-2 h-4 w-4" />
             Create Issue
@@ -256,7 +256,7 @@ export default function IssuesManagementPage() {
               return (
                 <Card
                   key={issue._id}
-                  className="group hover:shadow-xl transition-all duration-300 border-teal/20 hover:border-teal"
+                  className="group transition-all duration-300 border-teal/20 hover:border-teal"
                 >
                   <CardContent className="p-6">
                     <div className="flex items-start justify-between mb-4">

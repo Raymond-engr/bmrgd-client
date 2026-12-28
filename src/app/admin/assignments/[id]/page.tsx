@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Eye, Clock, AlertCircle, Save, Send, FileText, Award } from 'lucide-react';
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { adminReviewApi } from '@/services/api';
@@ -372,7 +372,6 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
 
   return (
     <AdminLayout>
-      <Toaster />
       <div className="min-h-screen bg-tint/50 p-4 md:p-6">
         <div className="max-w-6xl mx-auto">
             <Link href="/admin/assignments" className="inline-flex items-center gap-2 text-sm text-soft hover:text-ink mb-4">
@@ -380,7 +379,7 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
                 Back to Assignments
             </Link>
           {/* Header */}
-          <div className="bg-white shadow-md p-4 md:p-6 mb-6">
+          <div className="bg-white p-4 md:p-6 mb-6">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
               <div>
                 <h1 className="text-xl md:text-2xl lg:text-3xl font-bold text-ink">
@@ -433,7 +432,7 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
 
 {/* Revised Manuscript Notice */}
 {isRevised && (
-  <div className="bg-tint border border-tint-rule shadow-md p-4 sm:p-6 mb-6">
+  <div className="bg-tint border border-tint-rule p-4 sm:p-6 mb-6">
     <div className="flex items-start gap-3">
       <div className="flex-shrink-0">
         <FileText className="h-5 w-5 sm:h-6 sm:w-6 text-teal" />
@@ -501,7 +500,7 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
 )}
 
           {/* Manuscript Details */}
-          <div className="bg-white shadow-md p-4 md:p-6 mb-6">
+          <div className="bg-white p-4 md:p-6 mb-6">
             <h2 className="text-lg md:text-xl font-bold text-teal mb-4 border-b pb-2">Manuscript Details</h2>
             
             <div className="mb-6">
@@ -568,7 +567,7 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
           </div>
 
           {/* Review Scoring Section */}
-          <div className="bg-white shadow-md p-4 md:p-6">
+          <div className="bg-white p-4 md:p-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
               <h2 className="text-lg md:text-xl font-bold text-teal">
                 {isCompleted ? 'Your Review Scores' : 'Manuscript Scoring'}
@@ -586,7 +585,7 @@ const [conflictingReviews, setConflictingReviews] = useState<ConflictingReview[]
             {/* Scoring Criteria */}
             <div className="space-y-4 mb-6">
               {reviewCriteria.map((criteria) => (
-                <div key={criteria.id} className="border p-4 hover:shadow-sm transition-shadow">
+                <div key={criteria.id} className="border p-4 transition-shadow">
                   <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
                     <div className="flex-1">
                       <h3 className="font-semibold text-ink mb-1 text-sm md:text-base">

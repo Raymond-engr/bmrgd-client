@@ -1,0 +1,62 @@
+# Dashboard connection plan
+
+The dashboards are UBJH's pages in BMRGD's names and colours. Change only what differs. The contract is
+`../bmrgd-server/docs/DASHBOARD-CONTRACT.md`; where it and the server code disagree, the code wins.
+
+## Decisions for every session
+- Don't copy the dashboards again or run `port-dashboards.mjs`. Don't rewrite or read whole pages that already work.
+- Work in bmrgd-client only. bmrgd-server and UBJH_client are read only. Don't push or deploy.
+- Per group: types and functions in `services/api.ts` first, then let TypeScript errors show which pages to touch.
+- Keep the override page and free manual assignment. The Editor-in-Chief sometimes works alone.
+- Hide the reconciliation filters and cards. Nothing creates those reviews now.
+- `admin/reviews/[id]` and `admin/decisions/[id]` are the same file: share one component. Same for the two
+  review-guideline pages.
+- DESIGN.md: square corners, the site's fonts, no gradients or heavy shadows. Fix shared layouts and `components/ui`
+  before single pages.
+- Check each page in a browser against a local bmrgd-server on test data. No real accounts, database or email.
+- End each group with lint, build, this table and one commit (no Claude attribution).
+
+## Running the test server
+`node scripts/local-api.js` starts bmrgd-server on port 5000 with an in-memory MongoDB, test accounts (listed at the
+top of the script) and no real email: each message is printed instead. Then
+`NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1 npm run dev`.
+
+## Pages
+
+| Group | Page | API functions | Differs from UBJH | Done |
+|---|---|---|---|---|
+| 1 Accounts | `admin/login`, `author/login`, `reviewer/login` | `authApi.login*`, `verifyToken` | `user.roles`; one message for any wrong sign-in | Yes |
+| 1 | `AdminLayout`, `AuthorLayout`, `ReviewerLayout`, `components/ui` | `logout` | Switch author/reviewer; square, flat style | Yes |
+| 1 | `forgot-password`, `reset-password/[token]` | `forgotPassword`, `checkResetToken`, `resetPassword` | Reset ends every session | Yes |
+| 1 | `accept-*-invite/[token]` | `complete*Profile` | Existing password is kept | Yes |
+| 1 | `admin/author-invite`, `admin/reviewer-invite` | `invite*`, `add*Profile`, `resend*Invitation`, `delete*`, `get*Invitations` | Adds a role to an account; delete removes a role | Yes |
+| 1 | `admin/authors` | `getAuthors`, `getAuthorDetails`, `send/resendAuthorCredentials` | Resend no longer resets a password | Yes |
+| 1 | `admin/reviewers` | `getAllReviewers`, `getReviewerById`, `checkOverdueReviews` | Check only | Yes |
+| 2 Manuscripts | `admin/manuscripts` | `getManuscripts`, `searchManuscripts`, `editManuscript`, `editRevisedManuscript`, `assignReviewer`, `reassign*`, `getEligible*`, `assignFaculty` | Number, type, three reviewers, several at once, conflict notes, blind copy, `confirmNoNames`, revisions waiting for a copy | |
+| 2 | `admin/manuscripts/[id]` | `getManuscriptById` | Number, type, phone, signed-in downloads, payment status | |
+| 2 | `admin/dashboard` | `getStatistics` | Hide reconciliation cards | |
+| 3 Reviews | `admin/reviews`, `admin/reviews/[id]` | `manuscriptReviewApi.*`, `sendReviewToAuthor` | Tally; no reconciliation; shared detail component | |
+| 3 | `admin/decisions`, `admin/decisions/[id]` | `getManuscriptsForDecision`, `updateManuscriptStatus`, `getReviewDetails` | Tally; same shared component | |
+| 3 | `admin/assignments`, `admin/assignments/[id]` | `adminReviewApi.*` | Number; hide reconciliation | |
+| 3 | `admin/override-decision` | `overrideStatus`, `searchManuscripts` | Reason required | |
+| 4 Publishing | `admin/articles/publication` | `publishArticle`, `getPendingPublications`, new `getServices`, new `updatePayment` | Multipart with final PDF, pages fields, service switches, fee control, no volume yet | |
+| 4 | `admin/articles/publication/manual` | `createManualArticle` | Services that are off are refused | |
+| 4 | `admin/articles/volume`, `issues`; `admin/email-campaign`, `jobs` | `volumeApi`, `issueApi`, `emailCampaignApi`, `failedJobsApi` | Check only | |
+| 4 | `next.config.ts` | | Local image addresses in development only | |
+| 5 Author | `author/dashboard`, `dashboard/[manuscriptId]` | `authorPortalApi.getDashboard`, `getManuscriptDetails`, `submitPostReviewRevision` | Number, type, payment status, `.doc/.docx` only | |
+| 5 | `author/co-authors` | `getCoAuthors`, `updateCoAuthor` | Check only | |
+| 6 Reviewer | `reviewer/dashboard`, `assignments`, `completed` | `getReviewerDashboard`, `getReviewerAssignments`, `getReviewerStatistics` | No author names; number not sent; hide reconciliation | |
+| 6 | `reviewer/assignments/[id]` | `getReviewById`, `submitReview`, `saveReviewProgress` | Fewer paper fields; revised file may be absent | |
+| 6 | `reviewer/review-guideline`, `admin/review-guideline` | | Share one component | |
+
+## After the last group
+- Walk the whole path in the browser: submit, upload the blind copy, assign three reviewers, send three reviews,
+  decide, mark the fee paid, publish, read it on the public site. Repeat with an override and no reviews.
+- Connect any public page still on sample data, and turn sample data off by default.
+- Update `../bmrgd-kit/client-docs` and list what is still open.
+
+## Found in the backend (not changed from here)
+
+- Fixed 2026-12-28, not committed in bmrgd-server: the upgraded packages (agenda 6, zod 4, mongodb 8 and others).
+- `npm test` there now wants MongoDB 8.3 and will download about 880 MB, unless `MONGOMS_SYSTEM_BINARY` points at
+  an installed `mongod`.

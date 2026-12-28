@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import RichTextEditor from "@/components/ui/RichTextEditor";
 import { emailCampaignApi, type EmailRecipient } from "@/services/api";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { Mail, Search, Users, Eye, Send, Plus, Loader2, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -396,7 +396,7 @@ const handlePreview = async () => {
     />
     <label
       htmlFor="attachments"
-      className="inline-flex items-center px-4 py-2 border border-dash shadow-sm text-sm font-medium text-ink bg-white hover:bg-tint/50 cursor-pointer"
+      className="inline-flex items-center px-4 py-2 border border-dash text-sm font-medium text-ink bg-white hover:bg-tint/50 cursor-pointer"
     >
       <Plus className="h-4 w-4 mr-2" />
       Add Attachment
@@ -515,7 +515,6 @@ const handlePreview = async () => {
   </DialogContent>
 </Dialog>
       </div>
-      <Toaster />
     </AdminLayout>
   );
 }

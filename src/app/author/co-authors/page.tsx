@@ -8,7 +8,7 @@ import { authorPortalApi, type AuthorDashboardManuscript, type CoAuthorRecord } 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Loader2, User, Mail, Pencil, CheckCircle, AlertCircle } from "lucide-react";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 
 export default function ManageCoAuthorsPage() {
   const { isAuthenticated } = useAuth();
@@ -128,7 +128,7 @@ export default function ManageCoAuthorsPage() {
               </SelectContent>
             </Select>
 
-            <div className="bg-white shadow border border-rule divide-y">
+            <div className="bg-white border border-rule divide-y">
               {loadingCoAuthors ? (
                 <p className="flex justify-center p-6">
                   <Loader2 className="h-6 w-6 animate-spin text-teal" />
@@ -200,7 +200,6 @@ export default function ManageCoAuthorsPage() {
           </>
         )}
       </div>
-      <Toaster />
     </AuthorLayout>
   );
 }

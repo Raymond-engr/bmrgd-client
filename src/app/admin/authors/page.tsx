@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { RefreshCw, MoreVertical, Loader2, Eye, Send, RotateCw, FileText, User, Mail, Calendar, CheckCircle, XCircle } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -84,7 +84,7 @@ useEffect(() => {
     setSendingCredentials(authorId);
     try {
       await api.sendAuthorCredentials(authorId);
-      toast.success("Credentials sent successfully.");
+      toast.success("Sign-in email sent.");
       
       // Update the author's status in the local state
       setAuthors(authors.map(a =>
@@ -92,7 +92,7 @@ useEffect(() => {
       ));
     } catch (error: unknown) {
       console.error("Error sending credentials:", error);
-      const errorMessage = (error as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to send credentials.";
+      const errorMessage = (error as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to send the sign-in email.";
       toast.error(errorMessage);
     } finally {
       setSendingCredentials(null);
@@ -103,7 +103,7 @@ useEffect(() => {
     setResendingCredentials(authorId);
     try {
       await api.resendAuthorCredentials(authorId);
-      toast.success("Credentials resent successfully.");
+      toast.success("Sign-in email sent again. Their password has not changed.");
       
       // Update the credentials sent time
       setAuthors(authors.map(a =>
@@ -111,7 +111,7 @@ useEffect(() => {
       ));
     } catch (error: unknown) {
       console.error("Error resending credentials:", error);
-      const errorMessage = (error as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to resend credentials.";
+      const errorMessage = (error as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to resend the sign-in email.";
       toast.error(errorMessage);
     } finally {
       setResendingCredentials(null);
@@ -226,7 +226,7 @@ useEffect(() => {
         </div>
 
         {/* Authors Table */}
-        <Card className="shadow-lg border border-rule pt-0">
+        <Card className="border border-rule pt-0">
           <CardHeader className="bg-tint border-b border-rule pt-6">
             <CardTitle className="text-xl text-ink flex items-center gap-2">
               <User className="h-5 w-5 text-teal" />
@@ -326,7 +326,7 @@ useEffect(() => {
                                   ) : (
                                     <>
                                       <Send className="h-4 w-4 mr-2" />
-                                      Send Credentials
+                                      Send sign-in email
                                     </>
                                   )}
                                 </DropdownMenuItem>
@@ -345,7 +345,7 @@ useEffect(() => {
                                   ) : (
                                     <>
                                       <RotateCw className="h-4 w-4 mr-2" />
-                                      Resend Credentials
+                                      Resend sign-in email
                                     </>
                                   )}
                                 </DropdownMenuItem>
@@ -505,7 +505,6 @@ useEffect(() => {
         </Dialog>
       </div>
       
-      <Toaster />
     </AdminLayout>
   );
 }

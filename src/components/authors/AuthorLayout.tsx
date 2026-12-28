@@ -7,6 +7,7 @@ import { useAuth, withAuthorAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Brand } from "@/components/Brand";
+import { SwitchRole } from "@/components/account/SwitchRole";
 import {
   LayoutDashboard,
   LogOut,
@@ -69,7 +70,7 @@ function AuthorLayoutComponent({ children }: AuthorLayoutProps) {
     <div className="flex h-screen bg-tint/50">
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 bg-soft bg-opacity-75 z-40 lg:hidden"
+          className="fixed inset-0 bg-ink/50 z-40 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
           aria-hidden="true"
         />
@@ -127,6 +128,7 @@ function AuthorLayoutComponent({ children }: AuthorLayoutProps) {
             })}
           </nav>
           <nav className="space-y-1">
+            <SwitchRole to="reviewer" />
             <button
               onClick={() => { setIsMobileMenuOpen(false); logoutItem.action(); }}
               className="flex items-center space-x-3 px-3 py-2 text-sm font-medium transition-colors w-full text-left text-tint hover:bg-teal-deep hover:text-white"
@@ -187,6 +189,7 @@ function AuthorLayoutComponent({ children }: AuthorLayoutProps) {
             })}
           </nav>
           <nav className="space-y-1">
+            <SwitchRole to="reviewer" collapsed={isCollapsed} />
             <button
               onClick={logoutItem.action}
               className={cn("flex items-center space-x-3 px-3 py-2 text-sm font-medium transition-colors w-full text-left", "text-tint hover:bg-teal-deep hover:text-white", isCollapsed && "justify-center")}
@@ -201,7 +204,7 @@ function AuthorLayoutComponent({ children }: AuthorLayoutProps) {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
-        <div className="lg:hidden bg-white border-b border-rule px-4 py-3 flex items-center justify-between shadow-sm">
+        <div className="lg:hidden bg-white border-b border-rule px-4 py-3 flex items-center justify-between">
           <button id="mobile-menu-button" type="button" className="text-soft hover:text-soft focus:outline-none focus:ring-2 focus:ring-teal p-2 -ml-2" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label="Toggle mobile menu">
             <Menu className="h-6 w-6" />
           </button>

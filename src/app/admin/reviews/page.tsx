@@ -316,7 +316,7 @@ export default function ManuscriptReviewsPage() {
         {/* Statistics Cards */}
         {statistics && !showDiscrepancyOnly && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-6">
-            <div className="bg-white shadow-sm border p-3 sm:p-4">
+            <div className="bg-white border p-3 sm:p-4">
               <div className="flex items-center justify-between">
                 <div className="min-w-0">
                   <p className="text-xs sm:text-sm font-medium text-soft truncate">Total</p>
@@ -326,7 +326,7 @@ export default function ManuscriptReviewsPage() {
               </div>
             </div>
 
-            <div className="bg-white shadow-sm border p-3 sm:p-4">
+            <div className="bg-white border p-3 sm:p-4">
               <div className="flex items-center justify-between">
                 <div className="min-w-0">
                   <p className="text-xs sm:text-sm font-medium text-soft truncate">In Progress</p>
@@ -336,7 +336,7 @@ export default function ManuscriptReviewsPage() {
               </div>
             </div>
 
-            <div className="bg-white shadow-sm border p-3 sm:p-4">
+            <div className="bg-white border p-3 sm:p-4">
               <div className="flex items-center justify-between">
                 <div className="min-w-0">
                   <p className="text-xs sm:text-sm font-medium text-soft truncate">Completed</p>
@@ -346,7 +346,7 @@ export default function ManuscriptReviewsPage() {
               </div>
             </div>
 
-            <div className="bg-white shadow-sm border p-3 sm:p-4">
+            <div className="bg-white border p-3 sm:p-4">
               <div className="flex items-center justify-between">
                 <div className="min-w-0">
                   <p className="text-xs sm:text-sm font-medium text-soft truncate">Recon.</p>
@@ -356,7 +356,7 @@ export default function ManuscriptReviewsPage() {
               </div>
             </div>
 
-            <div className="bg-white shadow-sm border p-3 sm:p-4">
+            <div className="bg-white border p-3 sm:p-4">
               <div className="flex items-center justify-between">
                 <div className="min-w-0">
                   <p className="text-xs sm:text-sm font-medium text-soft truncate">Flags</p>
@@ -369,7 +369,7 @@ export default function ManuscriptReviewsPage() {
         )}
 
         {/* Filters */}
-        <div className="bg-white shadow-sm border p-4 mb-6">
+        <div className="bg-white border p-4 mb-6">
           <div className="flex flex-col gap-4">
             <div className="relative w-full">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-ph h-4 w-4 sm:h-5 sm:w-5" />
@@ -443,7 +443,7 @@ export default function ManuscriptReviewsPage() {
 
         {/* Manuscripts Table */}
         {!isLoading && !error && (
-          <div className="bg-white shadow-sm border overflow-hidden">
+          <div className="bg-white border overflow-hidden">
             {/* Desktop View */}
             <div className="hidden md:block overflow-x-auto">
               <table className="min-w-full divide-y divide-rule">

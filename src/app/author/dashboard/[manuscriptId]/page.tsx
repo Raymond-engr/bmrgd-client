@@ -9,7 +9,7 @@ import { authorPortalApi, manuscriptApi, type AuthorDashboardManuscript } from "
 import { FileUpload } from "@/components/FileUpload";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { Loader2, ArrowLeft, Calendar, MessageSquare, UploadCloud, Link2 } from "lucide-react";
 import { AUTHOR_STATUS_LABELS, AUTHOR_STATUS_BADGE_CLASS } from "@/lib/manuscriptStatusDisplay";
 
@@ -114,7 +114,7 @@ export default function AuthorManuscriptDetailPage() {
           <ArrowLeft className="h-4 w-4 mr-1" /> Back to Manuscripts
         </Button>
 
-        <div className="bg-white shadow border border-rule">
+        <div className="bg-white border border-rule">
           <div className="px-4 py-5 sm:px-6 bg-tint border-b border-rule flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
               <h1 className="text-xl font-semibold text-ink">{manuscript.title}</h1>
@@ -197,7 +197,6 @@ export default function AuthorManuscriptDetailPage() {
           </div>
         </div>
       </div>
-      <Toaster />
     </AuthorLayout>
   );
 }

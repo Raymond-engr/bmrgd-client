@@ -154,7 +154,7 @@ const CompletedReviews: React.FC = () => {
             </div>
             <button
               onClick={fetchCompletedReviews}
-              className="inline-flex items-center justify-center px-4 py-2 bg-white shadow-md hover:shadow-lg transition-shadow w-full md:w-auto"
+              className="inline-flex items-center justify-center px-4 py-2 bg-white transition-shadow w-full md:w-auto"
             >
               <RefreshCw className="w-4 h-4 mr-2" />
               Refresh
@@ -165,7 +165,7 @@ const CompletedReviews: React.FC = () => {
         {/* Statistics Overview */}
         <div className="max-w-7xl mx-auto mb-6 md:mb-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-            <div className="bg-white shadow-md p-4 md:p-6 hover:shadow-lg transition-shadow">
+            <div className="bg-white p-4 md:p-6 transition-shadow">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs md:text-sm font-medium text-soft">Total Completed</p>
@@ -177,7 +177,7 @@ const CompletedReviews: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white shadow-md p-4 md:p-6 hover:shadow-lg transition-shadow">
+            <div className="bg-white p-4 md:p-6 transition-shadow">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs md:text-sm font-medium text-soft">Regular Reviews</p>
@@ -189,7 +189,7 @@ const CompletedReviews: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white shadow-md p-4 md:p-6 hover:shadow-lg transition-shadow">
+            <div className="bg-white p-4 md:p-6 transition-shadow">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs md:text-sm font-medium text-soft">Reconciliation Reviews</p>
@@ -205,7 +205,7 @@ const CompletedReviews: React.FC = () => {
 
         {/* Controls */}
         <div className="max-w-7xl mx-auto mb-6">
-          <div className="bg-white shadow-md p-4 md:p-6">
+          <div className="bg-white p-4 md:p-6">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
               <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
                 <div className="flex items-center gap-2">
@@ -255,7 +255,7 @@ const CompletedReviews: React.FC = () => {
         {/* Completed Reviews List */}
         <div className="max-w-7xl mx-auto">
           {filteredAndSortedReviews.length === 0 ? (
-            <div className="bg-white shadow-md p-8 md:p-12 text-center">
+            <div className="bg-white p-8 md:p-12 text-center">
               <CheckCircle className="w-12 h-12 md:w-16 md:h-16 text-dash mx-auto mb-4" />
               <h3 className="text-base md:text-lg font-medium text-ink mb-2">No completed reviews found</h3>
               <p className="text-sm md:text-base text-soft">
@@ -269,7 +269,7 @@ const CompletedReviews: React.FC = () => {
               {filteredAndSortedReviews.map((review) => (
                 <div
                   key={review._id}
-                  className="bg-white shadow-md hover:shadow-lg transition-all duration-200 border-l-4 border-l-green-500"
+                  className="bg-white transition-all duration-200 border-l-4 border-l-green-500"
                 >
                   <div className="p-4 md:p-6">
                     <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
