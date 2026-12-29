@@ -56,6 +56,7 @@ import {
   Trash2,
   Edit,
   Search,
+  Download,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -156,6 +157,29 @@ const [manualSearch, setManualSearch] = useState("");
   const feeOf = (article: PendingArticle): PaymentStatus =>
     manuscriptOf(article)?.payment?.status ?? "not_due";
   const feeSettled = (article: PendingArticle) => ["paid", "waived"].includes(feeOf(article));
+
+  // The author's latest Word file, to lay out as the final PDF.
+  // Where a copy without names was made, the author's own file is the one kept for editors.
+  const downloadAuthorFile = async (article: PendingArticle) => {
+    const id = article.manuscriptId!._id;
+    try {
+      const { data } = await manuscriptAdminApi.getManuscriptById(id);
+      const url = data.revisedPdfFile
+        ? (data.originRevisedPdfFile ?? data.revisedPdfFile)
+        : (data.originPdfFile ?? data.pdfFile);
+      if (url.includes("/admin/")) {
+        await manuscriptAdminApi.downloadPrivate(url, `original-${data.manuscriptNumber ?? id}`);
+        return;
+      }
+      const link = document.createElement("a");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.click();
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not download the file."));
+    }
+  };
 
   const setFee = (id: string, status: PaymentStatus) =>
     setManuscripts((prev) => ({ ...prev, [id]: { ...prev[id], payment: { status } } }));
@@ -387,9 +411,12 @@ const confirmDelete = async () => {
                     <CardContent className="p-6">
                       <div className="flex flex-col lg:flex-row gap-4 justify-between">
                         <div className="flex-1 min-w-0">
-                          {manuscriptOf(article)?.manuscriptNumber && (
-                            <p className="text-xs font-semibold text-soft">{manuscriptOf(article)?.manuscriptNumber}</p>
-                          )}
+                          <div className="flex flex-wrap items-center gap-2 mb-1">
+                            {manuscriptOf(article)?.manuscriptNumber && (
+                              <p className="text-xs font-semibold text-soft">{manuscriptOf(article)?.manuscriptNumber}</p>
+                            )}
+                            <span className="text-xs font-bold px-2 py-0.5 bg-amber-100 text-amber-800">Needs final PDF</span>
+                          </div>
                           <h3 className="text-lg font-bold text-teal mb-2">
                             {article.title}
                           </h3>
@@ -421,7 +448,7 @@ const confirmDelete = async () => {
                             />
                           )}
                         </div>
-                        <div className="flex lg:flex-col gap-2">
+                        <div className="flex flex-wrap items-center lg:flex-col lg:items-stretch gap-2">
                           <Button
                             onClick={() => handlePublishClick(article)}
                             disabled={!feeSettled(article)}
@@ -430,6 +457,12 @@ const confirmDelete = async () => {
                             <Upload className="mr-2 h-4 w-4" />
                             Publish
                           </Button>
+                          {article.manuscriptId && (
+                            <Button variant="outline" onClick={() => downloadAuthorFile(article)}>
+                              <Download className="mr-2 h-4 w-4" />
+                              Author&apos;s Word file
+                            </Button>
+                          )}
                           {!feeSettled(article) && (
                             <p className="text-xs text-soft lg:max-w-36">Mark the fee paid or waived first</p>
                           )}

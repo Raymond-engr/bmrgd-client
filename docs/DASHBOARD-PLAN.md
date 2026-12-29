@@ -84,8 +84,8 @@ was clipped on phones. Not walked: contact form, sending a revision (checked in 
   unfinished one.
 - Fixed and merged 2026-12-28 (PR #4): `GET /reviewer/dashboard` sent reviewers the submitter's name and email and the
   original file name.
-- Open: an uploaded Word file is kept as it is, so its document properties can still name the author. This applies to
-  the copy without names, and to the author's own file when a paper is assigned on `confirmNoNames` alone.
+- Fixed 2026-12-29 (PR #6): a `.docx` is downloaded without the names Word hides in it. The copy without names must
+  be `.docx`, and an old `.doc` cannot be given to a reviewer. Names typed in the text stay.
 - Fixed 2026-12-29 (bmrgd-server branch `fix/co-authors-on-published-papers`): the submit form and the API need an
   email, department and institution for every co-author, and a published paper lists affiliations and the
   corresponding author. Release both together, because the new API refuses a co-author sent by the old form. Papers
@@ -96,8 +96,19 @@ was clipped on phones. Not walked: contact form, sending a revision (checked in 
 - Fixed 2026-12-29 (same branch): a manual upload keeps the chosen order of co-authors and records each author's
   name, department, institution and the corresponding (main) author. Every author still needs an account, so entering
   the June and August 2026 papers needs an email address for each, and each person is sent a sign-in message.
-- Open: an override approval sends no email (the dashboard passes `silentUpdate: true`), so the author is not told the
-  paper was accepted or how to pay.
+- Fixed 2026-12-29: Override has an "Email the author" box, ticked by default.
 - Open: `GET /reviewsys/statistics` stops counting a review as overdue once it is marked overdue (six weeks past the
   due date). The assignments page counts from the list instead.
 - Open: `save-progress` answers 404 for a review marked overdue, though it can still be submitted. The page hides Save.
+- Open: a review marked overdue gets no more automatic reminders.
+
+## Open on the site, 2026-12-29
+- Only PDFs are published. Accepting a paper puts it under Publication as "Needs final PDF"; an editor downloads the
+  author's Word file there, lays it out, saves it as PDF and uploads it at Publish. The site converts nothing.
+- No screen corrects an author's name, department or institution after publishing.
+- Reviewers see a revision with tracked changes accepted, so its highlighting is gone.
+- `app/admin/assignments/[id]/page.tsx` calls the Word file a "PDF".
+- The publish confirmation says a DOI was chosen not to be registered, though one cannot be registered yet.
+- On phones the Issue box on manual upload sticks out slightly.
+- Not tested: a cleaned file in Microsoft Word, the contact form, invitations, the email campaign, real email delivery,
+  a real phone, security.

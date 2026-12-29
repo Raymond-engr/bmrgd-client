@@ -295,9 +295,14 @@ export default function DecisionsPage() {
                   onChange={(e) => setDecision(e.target.value)}
                   className="w-full p-3 border border-dash focus:ring-2 focus:ring-teal focus:border-transparent"
                 >
-                  <option value="approved">Approve for Publication</option>
+                  <option value="approved">Accept (publish later, with the final PDF)</option>
                   <option value="rejected">Reject</option>
                 </select>
+                {decision === 'approved' && (
+                  <p className="mt-2 text-xs text-soft">
+                    Nothing is published yet. The paper waits under Articles, Publication until the fee is settled and you add its final PDF.
+                  </p>
+                )}
               </div>
 
               <div className="mb-6">
