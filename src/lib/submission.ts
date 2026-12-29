@@ -6,7 +6,8 @@ export interface CoAuthorDraft {
   key: number;
   name: string;
   email: string;
-  affiliation: string;
+  department: string;
+  institution: string;
 }
 
 export interface SubmissionDraft {
@@ -60,7 +61,11 @@ function fileError(file: File | null, types: string[], missing: string, wrongTyp
   return undefined;
 }
 
-/** Errors by field name. Co-author errors are keyed "coName-<key>" and "coEmail-<key>". */
+/** A block that was added and never typed in. It is neither checked nor sent. */
+const isBlank = (author: CoAuthorDraft): boolean =>
+  ![author.name, author.email, author.department, author.institution].some((value) => value.trim());
+
+/** Errors by field name. Co-author errors are keyed "coName-<key>", "coEmail-<key>" and so on. */
 export function checkSubmission(draft: SubmissionDraft): Record<string, string> {
   const keywords = splitKeywords(draft.keywords).length;
   const errors: Record<string, string | undefined> = {
@@ -92,13 +97,17 @@ export function checkSubmission(draft: SubmissionDraft): Record<string, string> 
     agreed: draft.agreed ? undefined : "Tick this to confirm.",
   };
 
+  // People are told apart by email, so each author needs their own
+  const taken = new Set([draft.email.trim().toLowerCase()]);
   for (const author of draft.coAuthors) {
-    const email = author.email.trim();
-    const filled = author.name.trim() || email || author.affiliation.trim();
-    // An untouched block is left out of the upload.
-    if (!filled) continue;
+    if (isBlank(author)) continue;
+    const email = author.email.trim().toLowerCase();
     if (!author.name.trim()) errors[`coName-${author.key}`] = "Add this co-author’s name, or remove them.";
-    if (email && !emailPattern.test(email)) errors[`coEmail-${author.key}`] = "Check this email address.";
+    if (!emailPattern.test(email)) errors[`coEmail-${author.key}`] = "Add this co-author’s email address.";
+    else if (taken.has(email)) errors[`coEmail-${author.key}`] = "Another author here has this email. Give each their own.";
+    taken.add(email);
+    if (!author.department.trim()) errors[`coDepartment-${author.key}`] = "Add their department.";
+    if (!author.institution.trim()) errors[`coInstitution-${author.key}`] = "Add their institution.";
   }
 
   return Object.fromEntries(Object.entries(errors).filter((entry): entry is [string, string] => Boolean(entry[1])));
@@ -127,11 +136,12 @@ export function toFormData(draft: SubmissionDraft): FormData {
     "coAuthors",
     JSON.stringify(
       draft.coAuthors
-        .filter((author) => author.name.trim())
+        .filter((author) => !isBlank(author))
         .map((author) => ({
           name: author.name.trim(),
-          email: author.email.trim() || undefined,
-          affiliation: author.affiliation.trim() || undefined,
+          email: author.email.trim(),
+          faculty: author.department.trim(),
+          affiliation: author.institution.trim(),
         })),
     ),
   );

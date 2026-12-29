@@ -26,7 +26,7 @@ export type PublicArticle = Pick<
   | "_id" | "title" | "abstract" | "keywords" | "articleType" | "publishDate"
   | "pages" | "doi" | "affiliations" | "correspondingAuthor" | "pdfFile" | "pdfUrl"
 > & {
-  author?: { name: string; email?: string };
+  author?: { name: string; email?: string; orcid?: string };
   coAuthors?: { name: string }[];
   volume?: Volume | string;
   issue?: Issue | string;
@@ -100,6 +100,10 @@ export function toPaper(article: PublicArticle, issue?: IssueMeta): Paper {
       ? toIssueMeta(article.issue, typeof article.volume === "object" ? article.volume : undefined)
       : undefined);
 
+  // The main author's own address and ORCID, when they are the one to write to
+  const corresponding =
+    article.correspondingAuthor && article.correspondingAuthor === article.author?.name ? article.author : undefined;
+
   return {
     id: article._id,
     title: article.title,
@@ -111,12 +115,8 @@ export function toPaper(article: PublicArticle, issue?: IssueMeta): Paper {
     byline: article.byline ?? authors.join(", "),
     affiliations: article.affiliations ?? [],
     correspondingAuthor: article.correspondingAuthor,
-    correspondingEmail:
-      article.correspondingEmail ??
-      (article.correspondingAuthor && article.correspondingAuthor === article.author?.name
-        ? article.author?.email
-        : undefined),
-    correspondingOrcid: article.correspondingOrcid,
+    correspondingEmail: article.correspondingEmail ?? corresponding?.email,
+    correspondingOrcid: article.correspondingOrcid ?? corresponding?.orcid,
     publishDate: article.publishDate,
     pages: article.pages,
     pdfUrl: article.pdfUrl || article.pdfFile || undefined,

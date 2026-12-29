@@ -34,11 +34,22 @@ import {
   AlertCircle,
   CheckCircle,
   ArrowLeft,
+  ArrowUp,
+  ArrowDown,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ARTICLE_TYPES } from "@/lib/journal";
+
+type AuthorDetail = "name" | "faculty" | "affiliation";
+
+const AUTHOR_DETAILS: [AuthorDetail, string][] = [
+  ["name", "Name as printed"],
+  ["faculty", "Department"],
+  ["affiliation", "Institution"],
+];
 
 export default function ManualArticleUploadPage() {
   const router = useRouter();
@@ -70,6 +81,42 @@ export default function ManualArticleUploadPage() {
   const [services, setServices] = useState<PublicationServices | null>(null);
 
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  // The editor's changes to what is printed, by author
+  const [details, setDetails] = useState<Record<string, Partial<Record<AuthorDetail, string>>>>({});
+
+  // Everyone on the paper in printing order, the main author first
+  const coAuthorOrder = formData.coAuthorIds.filter((id) => id !== formData.authorId);
+  const printed = (formData.authorId ? [formData.authorId, ...coAuthorOrder] : []).flatMap((id) => {
+    const account = authors.find((author) => author._id === id);
+    if (!account) return [];
+    return [
+      {
+        user: id,
+        name: details[id]?.name ?? account.name,
+        faculty: details[id]?.faculty ?? account.faculty ?? "",
+        affiliation: details[id]?.affiliation ?? account.affiliation ?? "",
+      },
+    ];
+  });
+
+  const setDetail = (id: string, field: AuthorDetail, value: string) =>
+    setDetails((prev) => ({ ...prev, [id]: { ...prev[id], [field]: value } }));
+
+  const setCoAuthors = (change: (ids: string[]) => string[]) =>
+    setFormData((prev) => ({
+      ...prev,
+      coAuthorIds: change(prev.coAuthorIds.filter((id) => id !== prev.authorId)),
+    }));
+
+  const moveCoAuthor = (id: string, by: -1 | 1) =>
+    setCoAuthors((ids) => {
+      const from = ids.indexOf(id);
+      const to = from + by;
+      if (from < 0 || to < 0 || to >= ids.length) return ids;
+      const next = [...ids];
+      [next[from], next[to]] = [next[to], next[from]];
+      return next;
+    });
 
   const fetchVolumesAndIssues = async () => {
     try {
@@ -154,6 +201,13 @@ export default function ManualArticleUploadPage() {
       return;
     }
 
+    if (printed.some((author) => AUTHOR_DETAILS.some(([field]) => !author[field].trim()))) {
+      const msg = "Give every author a name, department and institution";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+
     setShowConfirmDialog(true);
   };
 
@@ -172,17 +226,12 @@ export default function ManualArticleUploadPage() {
         .filter(Boolean)
         .forEach((keyword) => submitFormData.append("keywords[]", keyword));
       submitFormData.append("authorId", formData.authorId);
-      
-      // Add co-authors (filter to only valid, active authors)
-      const validAuthorIds = new Set(authors.map(a => a._id));
-      const coAuthorsToSend = formData.coAuthorIds.filter(
-        (id) => id !== formData.authorId && validAuthorIds.has(id)
-      );
 
-      // Bracketed, so that a single co-author still arrives as a list
-      coAuthorsToSend.forEach((coAuthorId) => {
-        submitFormData.append("coAuthorIds[]", coAuthorId);
+      // Bracketed, so that a single co-author still arrives as a list. Sent in printing order
+      printed.slice(1).forEach((author) => {
+        submitFormData.append("coAuthorIds[]", author.user);
       });
+      submitFormData.append("authorDetails", JSON.stringify(printed));
 
       submitFormData.append("volumeId", formData.volumeId);
       submitFormData.append("issueId", formData.issueId);
@@ -392,6 +441,74 @@ export default function ManualArticleUploadPage() {
                   ))}
                 </div>
               </div>
+
+              {printed.length > 0 && (
+                <div className="space-y-3">
+                  <div>
+                    <h3 className="font-semibold text-ink">Authors as they will be printed</h3>
+                    <p className="text-sm text-soft">
+                      In this order. Readers write to the first. Changes here apply to this paper only.
+                    </p>
+                  </div>
+                  <ol className="space-y-3">
+                    {printed.map((author, i) => (
+                      <li key={author.user} className="border border-teal/20 p-3 space-y-3">
+                        <div className="flex items-center justify-between gap-2 min-h-9">
+                          <span className="text-sm font-semibold">
+                            {i + 1}. {i === 0 ? "Main author" : "Co-author"}
+                          </span>
+                          {i > 0 && (
+                            <div className="flex gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                aria-label={`Move ${author.name} up`}
+                                disabled={i === 1}
+                                onClick={() => moveCoAuthor(author.user, -1)}
+                              >
+                                <ArrowUp className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                aria-label={`Move ${author.name} down`}
+                                disabled={i === printed.length - 1}
+                                onClick={() => moveCoAuthor(author.user, 1)}
+                              >
+                                <ArrowDown className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                aria-label={`Remove ${author.name}`}
+                                onClick={() => setCoAuthors((ids) => ids.filter((id) => id !== author.user))}
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                        <div className="grid gap-3 md:grid-cols-3">
+                          {AUTHOR_DETAILS.map(([field, label]) => (
+                            <div key={field} className="space-y-1">
+                              <Label htmlFor={`${field}-${author.user}`}>{label}</Label>
+                              <Input
+                                id={`${field}-${author.user}`}
+                                value={author[field]}
+                                onChange={(e) => setDetail(author.user, field, e.target.value)}
+                                className="border-teal/20"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
             </CardContent>
           </Card>
           <Card className="border-teal/20">
@@ -576,7 +693,7 @@ export default function ManualArticleUploadPage() {
 
         {/* Confirmation Dialog */}
         <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-          <DialogContent className="sm:max-w-[600px]">
+          <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="text-xl text-ink">
                 Confirm Article Publication
@@ -612,6 +729,9 @@ export default function ManualArticleUploadPage() {
                   <p>
                     <strong>Publish Date:</strong>{" "}
                     {new Date(formData.publishDate).toLocaleDateString()}
+                  </p>
+                  <p>
+                    <strong>Authors:</strong> {printed.map((author) => author.name).join(", ")}
                   </p>
                 </div>
               </div>

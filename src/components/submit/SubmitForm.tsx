@@ -213,9 +213,12 @@ export function SubmitForm() {
                   </div>
                   <div className="grid gap-x-7 gap-y-[26px] tab:grid-cols-2">
                     <TextField label="Full name" value={author.name} onChange={setCoAuthor(author.key, "name")} error={errors[`coName-${author.key}`]} />
-                    <TextField label="Email (optional)" type="email" value={author.email} onChange={setCoAuthor(author.key, "email")} error={errors[`coEmail-${author.key}`]} />
+                    <TextField label="Email" type="email" value={author.email} onChange={setCoAuthor(author.key, "email")} error={errors[`coEmail-${author.key}`]} />
                   </div>
-                  <TextField label="Department and institution" value={author.affiliation} onChange={setCoAuthor(author.key, "affiliation")} />
+                  <div className="grid gap-x-7 gap-y-[26px] tab:grid-cols-2">
+                    <TextField label="Department" value={author.department} onChange={setCoAuthor(author.key, "department")} error={errors[`coDepartment-${author.key}`]} />
+                    <TextField label="Institution" value={author.institution} onChange={setCoAuthor(author.key, "institution")} error={errors[`coInstitution-${author.key}`]} />
+                  </div>
                 </div>
               </fieldset>
             ))}
@@ -226,7 +229,7 @@ export function SubmitForm() {
                 className={button({ variant: "line" })}
                 onClick={() => {
                   const key = nextKey.current++;
-                  setDraft((now) => ({ ...now, coAuthors: [...now.coAuthors, { key, name: "", email: "", affiliation: "" }] }));
+                  setDraft((now) => ({ ...now, coAuthors: [...now.coAuthors, { key, name: "", email: "", department: "", institution: "" }] }));
                 }}
               >
                 Add a co-author

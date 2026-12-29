@@ -79,18 +79,23 @@ was clipped on phones. Not walked: contact form, sending a revision (checked in 
 - The manuscripts list leaves out `revisedFrom`; the dashboard knows a revision by its `-R1` number.
 - The pending publications list leaves out the manuscript number and fee; the page takes them from the manuscripts
   list, up to 1000 papers.
-- A manual upload keeps a comma-separated keywords string as one keyword and drops a single co-author sent as
-  `coAuthorIds`. The page sends `keywords[]` and `coAuthorIds[]`.
+- A manual upload keeps a comma-separated keywords string as one keyword. The page sends `keywords[]`.
 - Fixed and merged 2026-12-28 (PR #3): any signed-in author could read another paper's co-authors and complete an
   unfinished one.
 - Fixed and merged 2026-12-28 (PR #4): `GET /reviewer/dashboard` sent reviewers the submitter's name and email and the
   original file name.
 - Open: an uploaded Word file is kept as it is, so its document properties can still name the author. This applies to
   the copy without names, and to the author's own file when a paper is assigned on `confirmNoNames` alone.
-- Open: a co-author sent without an email is left off the published paper unless completed before approval. Completing
-  them afterwards does not add them (seen in the walkthrough).
-- Open: a paper from this process publishes with no affiliations and no corresponding author, so "Authors and
-  affiliations" on the article page is empty.
+- Fixed 2026-12-29 (bmrgd-server branch `fix/co-authors-on-published-papers`): the submit form and the API need an
+  email, department and institution for every co-author, and a published paper lists affiliations and the
+  corresponding author. Release both together, because the new API refuses a co-author sent by the old form. Papers
+  submitted before this keep the old behaviour.
+- Fixed 2026-12-29 (same branch): two authors on a paper cannot share an email, a paper prints names as typed for it,
+  and reviewer matching also avoids the department typed on the paper. Accounts themselves are not changed, and no
+  screen edits a name typed wrongly on a paper.
+- Fixed 2026-12-29 (same branch): a manual upload keeps the chosen order of co-authors and records each author's
+  name, department, institution and the corresponding (main) author. Every author still needs an account, so entering
+  the June and August 2026 papers needs an email address for each, and each person is sent a sign-in message.
 - Open: an override approval sends no email (the dashboard passes `silentUpdate: true`), so the author is not told the
   paper was accepted or how to pay.
 - Open: `GET /reviewsys/statistics` stops counting a review as overdue once it is marked overdue (six weeks past the
