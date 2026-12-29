@@ -15,6 +15,7 @@ export function FileUpload({
   acceptedFileType = 'application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   maxFileSize = 10,
 }: FileUploadProps) {
+  const kinds = acceptedFileType.includes('msword') ? 'DOC or DOCX' : acceptedFileType.includes('word') ? 'DOCX' : null;
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -25,8 +26,7 @@ export function FileUpload({
 
     // Check file type
     if (!acceptedFileType.split(',').includes(file.type)) {
-      const friendlyTypeName = acceptedFileType.includes('word') ? 'DOC or DOCX' : 'file';
-      setError(`Only ${friendlyTypeName} files are accepted.`);
+      setError(`Only ${kinds ?? 'file'} files are accepted.`);
       return false;
     }
 
@@ -151,7 +151,7 @@ export function FileUpload({
               <span className="text-soft"> or drag and drop</span>
             </div>
             <p className="text-xs text-soft">
-              {acceptedFileType.includes('word') ? 'DOC or DOCX' : 'File'} up to {maxFileSize}MB
+              {kinds ?? 'File'} up to {maxFileSize}MB
             </p>
           </div>
         )}

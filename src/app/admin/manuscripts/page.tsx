@@ -16,6 +16,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FileUpload } from '@/components/FileUpload';
 import { Input } from '@/components/ui/input';
 
+// The copy without names: an old .doc cannot be cleaned of the names it hides
+const DOCX_ONLY = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
 interface Faculty {
   faculty: string;
   departments: string[];
@@ -1444,11 +1447,11 @@ useEffect(() => {
           <DialogHeader>
             <DialogTitle>Edit Manuscript</DialogTitle>
             <DialogDescription>
-              Upload the Word file with every author name removed. Reviewers get this copy. The author&apos;s own file is kept for editors.
+              Upload the .docx file with every author name removed. Reviewers get this copy, without the names Word hides in it. The author&apos;s own file is kept for editors.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
-            <FileUpload onFileSelect={setSelectedFile} />
+            <FileUpload onFileSelect={setSelectedFile} acceptedFileType={DOCX_ONLY} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowEditManuscriptModal(false)}>Cancel</Button>
@@ -1465,11 +1468,11 @@ useEffect(() => {
           <DialogHeader>
             <DialogTitle>Edit Revised Manuscript</DialogTitle>
             <DialogDescription>
-              Upload the revised Word file with every author name removed. It then goes to the chosen reviewers.
+              Upload the revised .docx file with every author name removed. It then goes to the chosen reviewers.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
-            <FileUpload onFileSelect={setSelectedRevisedFile} />
+            <FileUpload onFileSelect={setSelectedRevisedFile} acceptedFileType={DOCX_ONLY} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowEditRevisedManuscriptModal(false)}>Cancel</Button>

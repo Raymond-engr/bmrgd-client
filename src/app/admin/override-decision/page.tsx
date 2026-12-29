@@ -95,6 +95,7 @@ export default function OverrideDecisionPage() {
   const [newStatus, setNewStatus] = useState('');
   const [overrideReason, setOverrideReason] = useState('');
   const [isOverriding, setIsOverriding] = useState(false);
+  const [emailAuthor, setEmailAuthor] = useState(true);
 
   const handleSearch = async (query: string) => {
     setSearchQuery(query);
@@ -131,6 +132,7 @@ export default function OverrideDecisionPage() {
     setSelectedManuscript(manuscript);
     setNewStatus('');
     setOverrideReason('');
+    setEmailAuthor(true);
     setShowOverrideDialog(true);
   };
 
@@ -142,13 +144,12 @@ export default function OverrideDecisionPage() {
 
     setIsOverriding(true);
     try {
-      // Call a new API endpoint for silent status override
       const response = await manuscriptAdminApi.overrideStatus(
         selectedManuscript._id,
         {
           status: newStatus,
           reason: overrideReason,
-          silentUpdate: true, // No emails sent
+          silentUpdate: !emailAuthor,
         }
       );
 
@@ -206,11 +207,11 @@ export default function OverrideDecisionPage() {
             <h1 className="text-2xl font-bold text-ink">Override Decision</h1>
           </div>
           <p className="text-soft text-sm">
-            Manually override manuscript status without automated checks or notifications
+            Manually override manuscript status without automated checks
           </p>
           <div className="mt-2 p-3 bg-red-50 border border-red-200">
             <p className="text-sm text-red-800">
-              <strong>Warning:</strong> This action bypasses all validation checks and does not send any email notifications. Use with extreme caution.
+              <strong>Warning:</strong> This action bypasses all validation checks. The author is emailed only if you leave that ticked. Use with extreme caution.
             </p>
           </div>
         </div>
@@ -319,7 +320,7 @@ export default function OverrideDecisionPage() {
                 Override Manuscript Status
               </DialogTitle>
               <DialogDescription>
-                This will change the manuscript status without any validation or notifications.
+                This will change the manuscript status without any validation.
               </DialogDescription>
             </DialogHeader>
 
@@ -376,6 +377,21 @@ export default function OverrideDecisionPage() {
                   </p>
                 </div>
 
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={emailAuthor}
+                    onChange={(e) => setEmailAuthor(e.target.checked)}
+                    className="mt-1 size-4 cursor-pointer"
+                  />
+                  <span className="text-sm text-ink">
+                    <span className="font-medium">Email the author</span>
+                    <span className="block text-xs text-soft">
+                      Tells them the new status. An acceptance also says how to pay, unless the fee is already settled.
+                    </span>
+                  </span>
+                </label>
+
                 {/* Warning */}
                 <div className="p-4 bg-red-50 border border-red-200">
                   <div className="flex items-start gap-3">
@@ -386,7 +402,6 @@ export default function OverrideDecisionPage() {
                         <li>No review completion verification</li>
                         <li>No faculty assignment check</li>
                         <li>No reviewer assignment validation</li>
-                        <li>No email notifications sent</li>
                         <li>No workflow validation</li>
                       </ul>
                     </div>
